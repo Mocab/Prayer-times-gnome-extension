@@ -1,8 +1,7 @@
-import Geoclue from "gi://Geoclue";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
-import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
+import GeoclueService from "./geoclue-service.js";
 import { MawaqitClient } from "./providers/mawaqit-client.js";
 import { PrayerTimesCalculator } from "./providers/prayer-times-calculator.js";
 
@@ -11,16 +10,19 @@ class TimeFetcher {
     #schemaId;
     #notifier;
     #cancellable;
-    #timezone = GLib.TimeZone.new_local();
+    #geoclue;
+    #timezone;
+    #location;
     #mawaqit = null;
     #isFallbackToLocal = false;
-    #location = null;
 
-    constructor(settings, schemaId, notifier, cancellable) {
+    constructor(settings, schemaId, notifier, cancellable, geoclue) {
         this.#settings = settings;
         this.#schemaId = schemaId;
         this.#notifier = notifier;
         this.#cancellable = cancellable;
+        this.#geoclue = geoclue;
+        this.#timezone = GLib.TimeZone.new_local();
     }
 
     get isCancelled() {
@@ -44,17 +46,7 @@ class TimeFetcher {
             }
         }
 
-        if (!this.#location) {
-            if (this.#settings.isAutoLocation) {
-                try {
-                    this.#location = await this.#getGeoclueLocation();
-                } catch (e) {
-                    if (this.isCancelled) throw e;
-                    this.#notifier.notifyError(_("Failed to Find Location Automatically"), _("Defaulting to manual location: %s").format(e.message));
-                }
-            }
-            this.#location ??= { latitude: this.#settings.latitude, longitude: this.#settings.longitude };
-        }
+        this.#location ??= (await this.#geoclue?.getLocation(this.#cancellable)) ?? { latitude: this.#settings.latitude, longitude: this.#settings.longitude };
         return new PrayerTimesCalculator(
             ymd,
             this.#timezone,
@@ -68,23 +60,6 @@ class TimeFetcher {
             this.#settings.highLatAdjustment,
         );
     }
-    #getGeoclueLocation() {
-        return new Promise((resolve, reject) => {
-            Geoclue.Simple.new_with_thresholds(this.#schemaId, Geoclue.AccuracyLevel.NEIGHBORHOOD, 600, 5000, this.#cancellable, (_source, result) => {
-                let proxy = null;
-                try {
-                    proxy = Geoclue.Simple.new_with_thresholds_finish(result);
-                    const location = proxy?.get_location();
-                    if (!location) throw new Error(_("Automatic location is unavailable."));
-                    resolve({ latitude: location.latitude, longitude: location.longitude });
-                } catch (e) {
-                    reject(e);
-                } finally {
-                    proxy?.get_client()?.call_stop(null, null);
-                }
-            });
-        });
-    }
 }
 
 export class ScheduleManager {
@@ -93,11 +68,15 @@ export class ScheduleManager {
     #notifier;
     #schedule = { prayers: [], nextPrayerIndex: 0 };
     #cancellable = null;
+    #geoclue = null;
 
-    constructor(settings, metadata, notifier) {
+    constructor(settings, metadata, notifier, onLocationChange) {
         this.#settings = settings;
         this.#metadata = metadata;
         this.#notifier = notifier;
+        if (this.#settings.isAutoLocation) {
+            this.#geoclue = new GeoclueService(settings, metadata["settings-schema"], notifier, onLocationChange);
+        }
     }
 
     get schedule() {
@@ -166,7 +145,7 @@ export class ScheduleManager {
     #createFetcher() {
         this.#cancellable?.cancel();
         this.#cancellable = new Gio.Cancellable();
-        return new TimeFetcher(this.#settings, this.#metadata["settings-schema"], this.#notifier, this.#cancellable);
+        return new TimeFetcher(this.#settings, this.#metadata["settings-schema"], this.#notifier, this.#cancellable, this.#geoclue);
     }
 
     #buildPrayerList(prayerTimes) {
@@ -189,6 +168,10 @@ export class ScheduleManager {
     }
 
     destroy() {
+        if (this.#geoclue) {
+            this.#geoclue.destroy();
+            this.#geoclue = null;
+        }
         if (this.#cancellable) {
             this.#cancellable.cancel();
             this.#cancellable = null;

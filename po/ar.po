@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 20\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 23:26+0000\n"
-"PO-Revision-Date: 2026-12-18 16:31+0000\n"
+"POT-Creation-Date: 2026-12-20 19:00+0000\n"
+"PO-Revision-Date: 2026-12-20 19:00+0000\n"
 "Last-Translator: mocab\n"
 "Language-Team: Arabic\n"
 "Language: ar\n"
@@ -17,9 +17,33 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
 "&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 
-#: src/extension.js:131
+#: src/extension.js:132
 msgid "Call to prayer"
 msgstr "الأذان"
+
+#: src/geoclue-service.js:51
+msgid "Failed to Find Location Automatically"
+msgstr "فشل تحديد الموقع تلقائيًا"
+
+#: src/geoclue-service.js:51
+#, javascript-format
+msgid "Defaulting to manual location: %s"
+msgstr "سيتم الرجوع إلى الموقع اليدوي: %s"
+
+#: src/geoclue-service.js:63
+msgid "Automatic location is unavailable."
+msgstr "التحديد التلقائي للموقع غير متاح."
+
+#: src/geoclue-service.js:87
+#, fuzzy
+#| msgid "Failed to Find Location Automatically"
+msgid "Failed to Check For Location Changes"
+msgstr "فشل تحديد الموقع تلقائيًا"
+
+#: src/geoclue-service.js:87
+#, javascript-format
+msgid "Any location changes will be ignored: %s"
+msgstr "سيتم تجاهل أي تغيّر في الموقع: %s"
 
 #: src/notification-manager.js:17
 #, javascript-format
@@ -58,7 +82,7 @@ msgstr "العرض والإشعارات"
 msgid "Sources"
 msgstr "المصادر"
 
-#: src/prefs.js:60 src/prefs.js:197
+#: src/prefs.js:60 src/prefs.js:212
 msgid "Mawaqit"
 msgstr "مواقيت"
 
@@ -86,294 +110,310 @@ msgstr ""
 "تحديد الموقع تلقائيا. سيعتمد على الموقع اليدوي افتراضيا في حال فشل خدمة Geoclue."
 
 #: src/prefs.js:85
+msgid "On startup"
+msgstr "عند بدء التشغيل"
+
+#: src/prefs.js:86
+msgid "Hourly"
+msgstr "كل ساعة"
+
+#: src/prefs.js:87
+msgid "Every 6 hours"
+msgstr "كل ٦ ساعات"
+
+#: src/prefs.js:88
+msgid "Daily"
+msgstr "يوميًا"
+
+#: src/prefs.js:91
+msgid "Location refresh interval"
+msgstr "فترة تحديث الموقع"
+
+#: src/prefs.js:92
+msgid ""
+"How often to check if you moved more than 5 km from your last automatic "
+"location and update prayer times."
+msgstr ""
+"مدى تكرار التحقق من انتقالك لأكثر من ٥ كم عن آخر موقع تلقائي وتحديث "
+"مواقيت الصلاة."
+
+#: src/prefs.js:100
 msgid "Custom location"
 msgstr "موقع مخصص"
 
-#: src/prefs.js:86
+#: src/prefs.js:101
 msgid ""
 "Used when \"manual location\" is selected or if Mawaqit and/or auto location "
 "fails."
 msgstr ""
-"يُستخدم عند اختيار \"الموقع اليدوي\" أو في حال فشل مواقيت و/أو التحديد التلقائي للموقع."
+"يُستخدم عند اختيار \"الموقع اليدوي\" أو في حال فشل مواقيت و/أو التحديد "
+"التلقائي للموقع."
 
-#: src/prefs.js:89
+#: src/prefs.js:104
 msgid "Latitude"
 msgstr "خط العرض"
 
-#: src/prefs.js:101
+#: src/prefs.js:116
 msgid "Longitude"
 msgstr "خط الطول"
 
-#: src/prefs.js:115
+#: src/prefs.js:130
 msgid "Muslim World League (London)"
 msgstr "رابطة العالم الإسلامي (لندن)"
 
-#: src/prefs.js:116
+#: src/prefs.js:131
 msgid "Egyptian General Authority of Survey"
 msgstr "الهيئة المصرية العامة للمساحة"
 
-#: src/prefs.js:117
+#: src/prefs.js:132
 msgid "Musulmans de France"
 msgstr "مسلمو فرنسا"
 
-#: src/prefs.js:118
+#: src/prefs.js:133
 msgid "Islamic Society of North America"
 msgstr "الجمعية الإسلامية لأمريكا الشمالية"
 
-#: src/prefs.js:119
+#: src/prefs.js:134
 msgid "Uni of Islamic Sciences (Karachi)"
 msgstr "جامعة العلوم الإسلامية (كراتشي)"
 
-#: src/prefs.js:120
+#: src/prefs.js:135
 msgid "Diyanet İşleri Başkanlığı (Turkey)"
 msgstr "رئاسة الشؤون الدينية (تركيا)"
 
-#: src/prefs.js:121
+#: src/prefs.js:136
 msgid "Umm al-Qura Uni (Makkah)"
 msgstr "جامعة أم القرى (مكة المكرمة)"
 
-#: src/prefs.js:122
+#: src/prefs.js:137
 msgid "Jabatan Kemajuan Islam Malaysia"
 msgstr "إدارة التنمية الإسلامية الماليزية"
 
-#: src/prefs.js:123
+#: src/prefs.js:138
 msgid "Spiritual Administration of Muslims of Russia"
 msgstr "الإدارة الدينية لمسلمي روسيا"
 
-#: src/prefs.js:124
+#: src/prefs.js:139
 msgid "Custom"
 msgstr "مخصص"
 
-#: src/prefs.js:127
+#: src/prefs.js:142
 msgid "Preset methods"
 msgstr "طرق حساب المعدّة مسبقًا"
 
-#: src/prefs.js:133
+#: src/prefs.js:148
 msgid "Custom methods"
 msgstr "طرق حساب مخصصة"
 
-#: src/prefs.js:136
+#: src/prefs.js:151
 msgid "Fajr angle"
 msgstr "زاوية الفجر"
 
-#: src/prefs.js:147
+#: src/prefs.js:162
 msgid "Isha angle"
 msgstr "زاوية العشاء"
 
-#: src/prefs.js:165
+#: src/prefs.js:180
 msgid "Hanbali, Maliki, Shafi"
 msgstr "الحنبلي، المالكي، الشافعي"
 
-#: src/prefs.js:166
+#: src/prefs.js:181
 msgid "Hanafi"
 msgstr "الحنفي"
 
-#: src/prefs.js:169
+#: src/prefs.js:184
 msgid "Asr shadow method"
 msgstr "طريقة حساب ظل العصر"
 
-#: src/prefs.js:176
+#: src/prefs.js:191
 msgid "Middle of night"
 msgstr "منتصف الليل"
 
-#: src/prefs.js:177
+#: src/prefs.js:192
 msgid "One seventh of night"
 msgstr "سُبع الليل"
 
-#: src/prefs.js:178
+#: src/prefs.js:193
 msgid "Angle based"
 msgstr "بناءً على الزاوية"
 
-#: src/prefs.js:181
+#: src/prefs.js:196
 msgid "High latitude adjustment"
 msgstr "تعديل خطوط العرض العليا"
 
-#: src/prefs.js:188
+#: src/prefs.js:203
 msgid "Include sunnah prayers"
 msgstr "تضمين صلوات السنّة"
 
-#: src/prefs.js:198
+#: src/prefs.js:213
 #, javascript-format
 msgid "Prayer data from %s. On failure, falls back to local calculation mode."
 msgstr "بيانات الصلاة من %s. في حال الفشل، يتم الرجوع إلى وضع الحساب المحلي."
 
-#: src/prefs.js:202
+#: src/prefs.js:217
 msgid "Mosque slug"
 msgstr "معرّف المسجد"
 
-#: src/prefs.js:207
+#: src/prefs.js:222
 msgid "The unique identifier from the mosque's URL"
 msgstr "المعرّف الفريد الموجود في رابط المسجد"
 
-#: src/prefs.js:228
+#: src/prefs.js:243
 msgid "Slug cannot be empty"
 msgstr "لا يمكن أن يكون المعرّف فارغًا"
 
-#: src/prefs.js:243
+#: src/prefs.js:258
 #, javascript-format
 msgid "Server returned HTTP %d"
 msgstr "أعاد الخادم رمز HTTP %d"
 
-#: src/prefs.js:245
+#: src/prefs.js:260
 msgid "OK"
 msgstr "حسنًا"
 
-#: src/prefs.js:248
+#: src/prefs.js:263
 #, javascript-format
 msgid "Failed: %s"
 msgstr "فشل: %s"
 
-#: src/prefs.js:441
+#: src/prefs.js:456
 msgid "Display"
 msgstr "العرض"
 
-#: src/prefs.js:445
+#: src/prefs.js:460
 msgid "Name"
 msgstr "الاسم"
 
-#: src/prefs.js:446
+#: src/prefs.js:461
 msgid "Icon"
 msgstr "الأيقونة"
 
-#: src/prefs.js:447
+#: src/prefs.js:462
 msgid "Icon & name"
 msgstr "الأيقونة والاسم"
 
-#: src/prefs.js:450
+#: src/prefs.js:465
 msgid "Indicator style"
 msgstr "نمط المؤشّر"
 
-#: src/prefs.js:451
+#: src/prefs.js:466
 msgid "How the next prayer is displayed in the indicator."
 msgstr "كيفية عرض الصلاة القادمة في المؤشّر."
 
-#: src/prefs.js:458
+#: src/prefs.js:473
 msgid "Left"
 msgstr "اليسار"
 
-#: src/prefs.js:459
+#: src/prefs.js:474
 msgid "Center"
 msgstr "الوسط"
 
-#: src/prefs.js:460
+#: src/prefs.js:475
 msgid "Right"
 msgstr "اليمين"
 
-#: src/prefs.js:463
+#: src/prefs.js:478
 msgid "Indicator alignment"
 msgstr "مكان المؤشّر"
 
-#: src/prefs.js:470
+#: src/prefs.js:485
 msgid "Indicator order"
 msgstr "ترتيب المؤشّر"
 
-#: src/prefs.js:471
+#: src/prefs.js:486
 msgid "Order within the panel section (0 = leftmost, 10 = rightmost)."
 msgstr "الترتيب داخل قسم الشريط العلوي (0 = أقصى اليسار، 10 = أقصى اليمين)."
 
-#: src/prefs.js:478
+#: src/prefs.js:493
 msgid "Use symbolic icons"
 msgstr "استخدام الأيقونات الرمزية"
 
-#: src/prefs.js:479
+#: src/prefs.js:494
 msgid "Use symbolic icons for prayer indicators."
 msgstr "استخدام الأيقونات الرمزية لمؤشّرات الصلاة."
 
-#: src/prefs.js:485
+#: src/prefs.js:500
 msgid "Countdown"
 msgstr "العدّ التنازلي"
 
-#: src/prefs.js:486
+#: src/prefs.js:501
 msgid "Time"
 msgstr "الوقت"
 
-#: src/prefs.js:489
+#: src/prefs.js:504
 msgid "Display mode"
 msgstr "وضع العرض"
 
-#: src/prefs.js:490
+#: src/prefs.js:505
 msgid "Show next prayer countdown or time in the status area."
 msgstr "إظهار العدّ التنازلي أو وقت الصلاة القادمة في شريط الحالة."
 
-#: src/prefs.js:500
+#: src/prefs.js:515
 msgid "Notifications"
 msgstr "الإشعارات"
 
-#: src/prefs.js:504
+#: src/prefs.js:519
 msgid "Send notifications"
 msgstr "إرسال الإشعارات"
 
-#: src/prefs.js:510
+#: src/prefs.js:525
 msgid "Play takbir for prayers"
 msgstr "تشغيل التكبير عند الصلوات"
 
-#: src/prefs.js:516
+#: src/prefs.js:531
 msgid "Number of minutes to notify before prayer"
 msgstr "عدد الدقائق للتنبيه قبل الصلاة"
 
-#: src/schedule-manager.js:42
+#: src/schedule-manager.js:44
 msgid "automatic location detection"
 msgstr "التحديد التلقائي للموقع"
 
-#: src/schedule-manager.js:42
+#: src/schedule-manager.js:44
 msgid "manual location"
 msgstr "الموقع اليدوي"
 
-#: src/schedule-manager.js:43
+#: src/schedule-manager.js:45
 msgid "Mawaqit Client Failed"
 msgstr "فشل عميل مواقيت"
 
-#: src/schedule-manager.js:43
+#: src/schedule-manager.js:45
 #, javascript-format
 msgid "Defaulting to local calculations with %s: %s"
 msgstr "سيتم الرجوع إلى الحسابات المحلية باستخدام %s: %s"
 
-#: src/schedule-manager.js:53
-msgid "Failed to Find Location Automatically"
-msgstr "فشل تحديد الموقع تلقائيًا"
-
-#: src/schedule-manager.js:53
-#, javascript-format
-msgid "Defaulting to manual location: %s"
-msgstr "سيتم الرجوع إلى الموقع اليدوي: %s"
-
-#: src/schedule-manager.js:78
-msgid "Automatic location is unavailable."
-msgstr "التحديد التلقائي للموقع غير متاح."
-
-#: src/schedule-manager.js:144
+#: src/schedule-manager.js:123
 msgid "Failed to Build Schedule"
 msgstr "فشل إنشاء جدول المواقيت"
 
-#: src/schedule-manager.js:161
+#: src/schedule-manager.js:140
 msgid "Failed to Advance to New Day"
 msgstr "فشل الانتقال إلى اليوم الجديد"
 
-#: src/schedule-manager.js:175
+#: src/schedule-manager.js:154
 msgid "Fajr"
 msgstr "الفجر"
 
-#: src/schedule-manager.js:176
+#: src/schedule-manager.js:155
 msgid "Jumaah"
 msgstr "الجمعة"
 
-#: src/schedule-manager.js:176
+#: src/schedule-manager.js:155
 msgid "Dhuhr"
 msgstr "الظهر"
 
-#: src/schedule-manager.js:177
+#: src/schedule-manager.js:156
 msgid "Asr"
 msgstr "العصر"
 
-#: src/schedule-manager.js:178
+#: src/schedule-manager.js:157
 msgid "Maghrib"
 msgstr "المغرب"
 
-#: src/schedule-manager.js:179
+#: src/schedule-manager.js:158
 msgid "Isha"
 msgstr "العشاء"
 
-#: src/schedule-manager.js:182
+#: src/schedule-manager.js:161
 msgid "Duha"
 msgstr "الضحى"
 

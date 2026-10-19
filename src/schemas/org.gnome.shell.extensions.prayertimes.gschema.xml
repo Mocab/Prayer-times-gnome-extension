@@ -22,6 +22,17 @@
                 <default>true</default>
                 <description>Automatically find location through geoclue.</description>
             </key>
+            <key name="location-refresh-interval" type="s">
+                <summary>Location refresh interval</summary>
+                <default>'daily'</default>
+                <choices>
+                    <choice value='on-startup'/>
+                    <choice value='hourly'/>
+                    <choice value='every-6h'/>
+                    <choice value='daily'/>
+                </choices>
+                <description>How often to check if you moved more than 5 km from your last automatic location and update prayer times.</description>
+            </key>
             <key name="latitude" type="d">
                 <summary>Latitude</summary>
                 <default>0.000</default>
