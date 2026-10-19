@@ -11,11 +11,11 @@ export default class PrayerTime extends Extension {
     enable() {
         this._soundFile = null;
         this._timeoutId = null;
+        this._scheduleManager = null;
 
         this._settings = new Settings(this.getSettings());
         this._notifier = new NotificationManager(this.metadata.name, this._settings);
         this._settings.checkVersion(this.metadata, this._notifier);
-        this._scheduleManager = new ScheduleManager(this._settings, this.metadata, this._notifier);
 
         this._indicator = new Indicator(this.metadata.name, this._settings);
         this._menu = new Menu(this._indicator, this._settings);
@@ -53,6 +53,7 @@ export default class PrayerTime extends Extension {
     }
 
     async _init() {
+        this._scheduleManager = new ScheduleManager(this._settings, this.metadata, this._notifier, () => this.onLocationChange());
         if (!(await this._scheduleManager.buildSchedule())) return;
 
         this._indicator.syncStyle();
@@ -136,8 +137,14 @@ export default class PrayerTime extends Extension {
         else if (nextIndex === 0) this._menu.update(this._scheduleManager.schedule);
     }
 
+    onLocationChange() {
+        this._scheduleManager.buildSchedule();
+        this._menu.update(this._scheduleManager.schedule);
+        this._scheduleNextEvent();
+    }
     reInit() {
         this._stopTimer();
+        this._scheduleManager.destroy();
         this._menu.clear();
         this._init();
     }

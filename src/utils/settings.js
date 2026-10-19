@@ -12,6 +12,7 @@ export class Settings {
         const settingsSchema = [
             { prop: "prayerTimeSource", key: "prayer-time-source", type: "s" },
             { prop: "isAutoLocation", key: "auto-location", type: "b" },
+            { prop: "locationRefreshInterval", key: "location-refresh-interval", type: "s" },
             { prop: "latitude", key: "latitude", type: "d" },
             { prop: "longitude", key: "longitude", type: "d" },
             { prop: "presetMethod", key: "preset-methods", type: "s" },
