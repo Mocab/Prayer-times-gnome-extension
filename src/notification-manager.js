@@ -47,7 +47,7 @@ export class NotificationManager {
             body,
             gicon,
             urgency,
-            isTransient: false,
+            isTransient: true,
         });
         this.#notificationSource.addNotification(notification);
         return notification;
