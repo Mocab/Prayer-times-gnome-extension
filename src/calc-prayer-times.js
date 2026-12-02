@@ -55,6 +55,7 @@ export class CalcPrayerTimes {
         const maghrib = sunsetTime + 0.017; // ~1 minute after sunset
         const astronomicalHours = {
             fajr: this.#adjustHighLat(highLatAdjustment, this.#time(noonSunPos, calcMethodAngles.fajr, -1), calcMethodAngles.fajr, sunriseTime, nightLen, -1),
+            sunrise: sunriseTime,
             duha: sunriseTime + 0.25, // 15 minutes after sunrise
             dhuhr: this.#mod(12 - noonSunPos.timeEq, 24),
             asr: this.#asrTime(asrMethod, noonSunPos),

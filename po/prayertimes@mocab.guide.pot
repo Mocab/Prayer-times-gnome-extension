@@ -59,6 +59,14 @@ msgid "Isha"
 msgstr ""
 
 #: src/extension.js:113
+msgid "Sunrise"
+msgstr ""
+
+#: src/extension.js:158
+msgid "Sunrise: Fajr time has ended"
+msgstr ""
+
+#: src/extension.js:113
 msgid "Duha"
 msgstr ""
 
