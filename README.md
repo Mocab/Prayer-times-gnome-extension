@@ -19,6 +19,7 @@ Highly customizable and efficient prayer time and athan reminder extension for G
     - Preset and custom Fajr & Isha angles
     - Asr shadow lengths
     - High latitude Fajr and Isha correction (1/2 of night, 1/7th of night, and angle based)
+    - Sunrise row, to show when Fajr ends
     - Optionally include sunnah prayers (Duha)
 - Notifications:
     - Send notifications for prayers

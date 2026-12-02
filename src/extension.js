@@ -109,8 +109,11 @@ export default class PrayerTime extends Extension {
         const maghrib = { id: "maghrib", name: _("Maghrib"), time: prayerTimes.maghrib ?? null };
         const isha = { id: "isha", name: _("Isha"), time: prayerTimes.isha ?? null };
 
-        if (!this._settings.isIncludeSunnah) return [fajr, dhuhr, asr, maghrib, isha];
-        return [fajr, { id: "duha", name: _("Duha"), time: prayerTimes.duha ?? null }, dhuhr, asr, maghrib, isha];
+        // sunrise marks the end of Fajr, it may be missing from some Mawaqit calendars
+        const sunrise = prayerTimes.sunrise ? [{ id: "sunrise", name: _("Sunrise"), time: prayerTimes.sunrise }] : [];
+
+        if (!this._settings.isIncludeSunnah) return [fajr, ...sunrise, dhuhr, asr, maghrib, isha];
+        return [fajr, ...sunrise, { id: "duha", name: _("Duha"), time: prayerTimes.duha ?? null }, dhuhr, asr, maghrib, isha];
     }
 
     async _getPrayerTimes(dateTime, cache = { mawaqitClient: null }) {
@@ -154,11 +157,12 @@ export default class PrayerTime extends Extension {
 
         // three second buffer
         if (diffUsec <= 3e6) {
-            // notify prayer arrival
-            const text = _("Time for %s").format(nextPrayer.name);
+            // notify prayer arrival, sunrise only announces that Fajr has ended (no athan)
+            const isSunrise = nextPrayer.id === "sunrise";
+            const text = isSunrise ? _("Sunrise: Fajr time has ended") : _("Time for %s").format(nextPrayer.name);
             this._indicator.text = text;
             if (this._settings.isNotify) Main.notify(this.metadata.name, text);
-            if (this._settings.isSound) global.display.get_sound_player().play_from_file(this._soundFile, text, null);
+            if (this._settings.isSound && !isSunrise) global.display.get_sound_player().play_from_file(this._soundFile, text, null);
 
             // shift to tomorrow / next prayer
             if (this._schedule.nextPrayerI === this._schedule.prayers.length - 1) {

@@ -70,6 +70,7 @@ export class MawaqitClient {
 
         return {
             fajr: convertToGDateTime(prayers[0]),
+            sunrise: prayers.length >= 6 ? convertToGDateTime(prayers[prayers.length - 5]) : null,
             duha: prayers.length >= 6 ? convertToGDateTime(prayers[prayers.length - 5]).add_minutes(15) : null,
             dhuhr: convertToGDateTime(prayers[prayers.length - 4]),
             asr: convertToGDateTime(prayers[prayers.length - 3]),

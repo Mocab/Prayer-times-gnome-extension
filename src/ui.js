@@ -56,6 +56,14 @@ export class Menu extends PopupMenu.PopupMenu {
     update(schedule) {
         const rows = this._getMenuItems();
 
+        // row count changes when the source changes (e.g. Mawaqit without a sunrise entry)
+        if (rows.length !== schedule.prayers.length) {
+            this.removeAll();
+            this._currentActiveIndex = null;
+            this.populate(schedule);
+            return;
+        }
+
         for (let i = 0; i < rows.length; i++) {
             const children = rows[i].get_children();
             const prayer = schedule.prayers[i];
