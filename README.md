@@ -56,6 +56,20 @@ As always any contributions are very welcome, this project is liLah and will in 
 | `make dev`     | Builds, installs, and launches a nested session in one step. |
 | `make clean`   | Removes the generated `.zip` archive.                        |
 
+### :package: Older GNOME versions (Ubuntu 22.04 / GNOME 42):
+
+GNOME 45 changed how extensions load code (ES modules), so `src/` cannot run on GNOME 42. A port for GNOME 42 lives in `src-gnome42/` and is built from the same makefile:
+
+```sh
+make install SRC=src-gnome42
+```
+
+It keeps the same features and settings, with these differences:
+
+- Web requests (Mawaqit) go through `curl`, since the shell and the preferences app load different libsoup versions on GNOME 42.
+- The preferences window uses plain GTK rows where libadwaita 1.1 has no switch, spin or entry rows.
+- Automatic location uses GeoClue 2.5, which has no accuracy thresholds.
+
 ### :trophy: Credits:
 
 A special thanks to:

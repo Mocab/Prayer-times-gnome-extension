@@ -1,7 +1,7 @@
 EXT_NAME     := prayertimes@mocab
 PACK_NAME    := $(EXT_NAME).shell-extension.zip
 EXT_DIR      := $(HOME)/.local/share/gnome-shell/extensions/$(EXT_NAME)
-SRC          := src
+SRC          ?= src
 
 .PHONY: all pack install clean dev nested
 
