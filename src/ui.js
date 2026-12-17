@@ -69,52 +69,55 @@ class IndicatorClass extends PanelMenu.Button {
         super._init(0.5, extensionName, true);
         this._settings = settings;
 
-        this._box = new St.BoxLayout({
-            style: "padding: 0px 12px; spacing: 0.27em;",
-        });
+        this._prayer = "...";
+        this._detail = "...";
 
-        this._icon = new St.Icon({
-            icon_size: 16,
-        });
+        this._box = new St.BoxLayout({ style: 'padding: 0 12px; spacing: 0.27em; font-feature-settings: "tnum";' });
+
+        this._icon = new St.Icon({ icon_size: 16, y_align: Clutter.ActorAlign.CENTER });
         this._box.add_child(this._icon);
-        this._nameLabel = new St.Label({
-            text: "...",
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._box.add_child(this._nameLabel);
-        this._detailLabel = new St.Label({
-            text: "...",
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._box.add_child(this._detailLabel);
+
+        this._label = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._label);
 
         this.add_child(this._box);
-        this.updateStyle();
     }
 
-    updateStyle() {
+    syncStyle() {
         const style = this._settings.indicatorStyle;
         this._icon.visible = style !== "name";
-        this._nameLabel.visible = style !== "icon";
+        this._updateLabel =
+            style === "icon"
+                ? () => {
+                      this._label.text = this._detail;
+                  }
+                : () => {
+                      this._label.text = this._prayer + " " + this._detail;
+                  };
     }
 
     setPrayer(prayer) {
-        this._icon.gicon = prayer.icon;
-        this._nameLabel.text = prayer.name;
+        if (this._icon.visible) this._icon.gicon = prayer.icon;
+        this._prayer = prayer.name;
+        this._updateLabel();
     }
 
     setCountdown(minsLeft) {
-        const minutes = minsLeft % 60;
-        this._detailLabel.text = `${(minsLeft / 60) | 0}h ${minutes < 10 ? "0" + minutes : minutes}m`;
+        this._detail = _("%dh %02dm").format((minsLeft / 60) | 0, minsLeft % 60);
+        this._updateLabel();
     }
     setTime(prayerTime) {
-        this._detailLabel.text = prayerTime.format(this._settings.timeFormat);
+        this._detail = prayerTime.format(this._settings.timeFormat);
+        this._updateLabel();
     }
+
     setReminder(reminderMins) {
-        this._detailLabel.text = ngettext("in %d minute", "in %d minutes", reminderMins).format(reminderMins);
+        this._detail = ngettext("in %d minute", "in %d minutes", reminderMins).format(reminderMins);
+        this._updateLabel();
     }
     setArrival() {
-        this._detailLabel.text = _("time");
+        this._detail = _("time");
+        this._updateLabel();
     }
 }
 export const Indicator = GObject.registerClass(IndicatorClass);
