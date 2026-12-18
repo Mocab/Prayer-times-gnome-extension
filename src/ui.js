@@ -116,7 +116,7 @@ class IndicatorClass extends PanelMenu.Button {
         this._updateLabel();
     }
     setArrival() {
-        this._detail = _("time");
+        this._detail = _("now");
         this._updateLabel();
     }
 }
