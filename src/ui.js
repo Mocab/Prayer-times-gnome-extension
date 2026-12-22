@@ -18,8 +18,8 @@ export class Menu extends PopupMenu.PopupMenu {
         for (const prayer of schedule.prayers) {
             const menuItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, activate: false, hover: false });
 
-            menuItem.add_child(new St.Icon({ gicon: prayer.icon, icon_size: 20 }));
-            menuItem.add_child(new St.Label({ text: prayer.name, style_class: "prayer-name" }));
+            menuItem.add_child(new St.Icon({ gicon: prayer.icon, style_class: "menu-prayer-icon" }));
+            menuItem.add_child(new St.Label({ text: prayer.name, style_class: "menu-prayer-name" }));
             menuItem.add_child(new St.Widget({ x_expand: true }));
             menuItem.add_child(new St.Label({ text: prayer.time.format(this.#settings.timeFormat) }));
 
@@ -32,9 +32,9 @@ export class Menu extends PopupMenu.PopupMenu {
         const rows = this.box.get_children();
         if (!rows[i]) return;
 
-        rows[this.#currentActiveIndex]?.remove_style_class_name("prayer-next");
+        rows[this.#currentActiveIndex]?.remove_style_class_name("menu-prayer-next");
 
-        rows[i].add_style_class_name("prayer-next");
+        rows[i].add_style_class_name("menu-prayer-next");
         this.#currentActiveIndex = i;
     }
 
@@ -69,12 +69,9 @@ class IndicatorClass extends PanelMenu.Button {
         super._init(0.5, extensionName, true);
         this._settings = settings;
 
-        this._prayer = "...";
-        this._detail = "...";
+        this._box = new St.BoxLayout({ style_class: "indicator-box" });
 
-        this._box = new St.BoxLayout({ style: 'padding: 0 12px; spacing: 0.27em; font-feature-settings: "tnum";' });
-
-        this._icon = new St.Icon({ icon_size: 16, y_align: Clutter.ActorAlign.CENTER });
+        this._icon = new St.Icon({ style_class: "indicator-icon", y_align: Clutter.ActorAlign.CENTER });
         this._box.add_child(this._icon);
 
         this._label = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });

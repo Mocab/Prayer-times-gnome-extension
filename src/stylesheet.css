@@ -1,8 +1,20 @@
-.prayer-name {
+.menu-prayer-icon {
+    icon-size: 1.35em;
+}
+.menu-prayer-name {
     padding: 0 6px;
 }
 /* TODO: optimise */
-.prayer-next * {
+.menu-prayer-next * {
     font-weight: 500;
     color: #fff;
+}
+
+.indicator-box {
+    padding: 0 12px;
+    spacing: 0.27em;
+    font-feature-settings: "tnum";
+}
+.indicator-icon {
+    icon-size: 1.15em;
 }
