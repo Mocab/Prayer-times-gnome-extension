@@ -1,5 +1,4 @@
 import Gio from "gi://Gio";
-import * as MessageTray from "resource:///org/gnome/shell/ui/messageTray.js";
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
 
 export class Settings {
