@@ -149,7 +149,8 @@ export class ScheduleManager {
     }
 
     #buildPrayerList(prayerTimes) {
-        const prayer = (id, name) => ({ id, name, time: prayerTimes[id] ?? null, icon: this.#createIcon(id) });
+        const createIcon = (id) => Gio.icon_new_for_string(this.#metadata.path + "/assets/icons/" + id + (this.#settings.useSymbolicIcons ? "-symbolic.svg" : ".svg"));
+        const prayer = (id, name) => ({ id, name, time: prayerTimes[id] ?? null, icon: createIcon(id) });
 
         const fajr = prayer("fajr", _("Fajr"));
         const dhuhr = prayer("dhuhr", prayerTimes.dhuhr.get_day_of_week() === 5 ? _("Jumaah") : _("Dhuhr"));
@@ -160,11 +161,6 @@ export class ScheduleManager {
         return this.#settings.isIncludeSunnah && prayerTimes.duha //
             ? [fajr, prayer("duha", _("Duha")), dhuhr, asr, maghrib, isha]
             : [fajr, dhuhr, asr, maghrib, isha];
-    }
-
-    #createIcon(id) {
-        const iconSuffix = this.#settings.useSymbolicIcons ? "-symbolic.svg" : ".svg";
-        return Gio.icon_new_for_string(this.#metadata.path + "/assets/icons/" + id + iconSuffix);
     }
 
     destroy() {
