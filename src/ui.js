@@ -74,8 +74,11 @@ class IndicatorClass extends PanelMenu.Button {
         this._icon = new St.Icon({ style_class: "indicator-icon", y_align: Clutter.ActorAlign.CENTER });
         this._box.add_child(this._icon);
 
-        this._label = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
-        this._box.add_child(this._label);
+        this._prayer = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._prayer);
+
+        this._detail = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._detail);
 
         this.add_child(this._box);
     }
@@ -83,38 +86,26 @@ class IndicatorClass extends PanelMenu.Button {
     syncStyle() {
         const style = this._settings.indicatorStyle;
         this._icon.visible = style !== "name";
-        this._updateLabel =
-            style === "icon"
-                ? () => {
-                      this._label.text = this._detail;
-                  }
-                : () => {
-                      this._label.text = this._prayer + " " + this._detail;
-                  };
+        this._prayer.visible = style !== "icon";
     }
 
     setPrayer(prayer) {
-        if (this._icon.visible) this._icon.gicon = prayer.icon;
-        this._prayer = prayer.name;
-        this._updateLabel();
+        this._icon.gicon = prayer.icon;
+        this._prayer.text = prayer.name;
     }
 
     setCountdown(minsLeft) {
-        this._detail = _("%dh %02dm").format((minsLeft / 60) | 0, minsLeft % 60);
-        this._updateLabel();
+        this._detail.text = _("%dh %02dm").format((minsLeft / 60) | 0, minsLeft % 60);
     }
     setTime(prayerTime) {
-        this._detail = prayerTime.format(this._settings.timeFormat);
-        this._updateLabel();
+        this._detail.text = prayerTime.format(this._settings.timeFormat);
     }
 
     setReminder(reminderMins) {
-        this._detail = ngettext("in %d minute", "in %d minutes", reminderMins).format(reminderMins);
-        this._updateLabel();
+        this._detail.text = ngettext("in %d minute", "in %d minutes", reminderMins).format(reminderMins);
     }
     setArrival() {
-        this._detail = _("now");
-        this._updateLabel();
+        this._detail.text = _("now");
     }
 }
 export const Indicator = GObject.registerClass(IndicatorClass);

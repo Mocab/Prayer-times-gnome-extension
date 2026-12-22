@@ -30,6 +30,9 @@ export default class PrayerTime extends Extension {
                 case "notify-prayer":
                 case "sound-player":
                     return;
+                case "indicator-style":
+                    this._indicator.updateStyle();
+                    return;
                 case "indicator-alignment": {
                     const container = this._indicator.container;
                     container.get_parent().remove_child(container);
@@ -56,7 +59,6 @@ export default class PrayerTime extends Extension {
         this._scheduleManager = new ScheduleManager(this._settings, this.metadata, this._notifier, () => this.onLocationChange());
         if (!(await this._scheduleManager.buildSchedule())) return;
 
-        this._indicator.syncStyle();
         this._menu.populate(this._scheduleManager.schedule);
         this._scheduleNextEvent();
     }
