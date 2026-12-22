@@ -39,13 +39,13 @@ export class Menu extends PopupMenu.PopupMenu {
     }
 
     update(schedule) {
+        const rows = this.box.get_children();
         if (rows.length !== schedule.prayers.length) {
             this.clear();
             this.populate(schedule);
             return;
         }
 
-        const rows = this.box.get_children();
         for (let i = 0; i < schedule.prayers.length; i++) {
             const [, icon, nameLabel, , timeLabel] = rows[i].get_children();
             const prayer = schedule.prayers[i];
@@ -60,7 +60,7 @@ export class Menu extends PopupMenu.PopupMenu {
 
     clear() {
         this.removeAll();
-        this.#currentActiveIndex = null;
+        this.#currentActiveIndex = 0;
     }
 }
 
