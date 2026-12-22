@@ -1,7 +1,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
-import GeoclueService from "./geoclue-service.js";
+import { GeoclueService } from "./geoclue-service.js";
 import { MawaqitClient } from "./providers/mawaqit-client.js";
 import { PrayerTimesCalculator } from "./providers/prayer-times-calculator.js";
 
