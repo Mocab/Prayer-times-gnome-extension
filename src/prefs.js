@@ -99,6 +99,21 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         group.add(isAutoLocation);
         gSettings.bind("auto-location", isAutoLocation, "active", Gio.SettingsBindFlags.DEFAULT);
 
+        const locationRefreshRow = this.#createComboRow({
+            gSettings,
+            key: "location-refresh-interval",
+            title: _("Location refresh interval"),
+            subtitle: _("How often to check if you moved more than 5 km from your last automatic location and update prayer times."),
+            entries: [
+                { id: "on-startup", name: _("On startup") },
+                { id: "hourly", name: _("Hourly") },
+                { id: "every-6h", name: _("Every 6 hours") },
+                { id: "daily", name: _("Daily") },
+            ],
+        });
+        group.add(locationRefreshRow);
+        gSettings.bind("auto-location", locationRefreshRow, "sensitive", Gio.SettingsBindFlags.GET);
+
         const customLocationRow = new Adw.ExpanderRow({
             title: _("Custom location"),
             subtitle: _('Used when "manual location" is selected or if Mawaqit and/or auto location fails.'),
@@ -369,6 +384,7 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         const notifyPrayerRow = new Adw.SwitchRow({
             title: _("Send notifications"),
+            subtitle: _("Send a notification for reminders and prayers."),
         });
         group.add(notifyPrayerRow);
         gSettings.bind("notify-prayer", notifyPrayerRow, "active", Gio.SettingsBindFlags.DEFAULT);
