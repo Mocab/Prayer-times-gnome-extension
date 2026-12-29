@@ -62,6 +62,9 @@ export default class PrayerTime extends Extension {
         try {
             await this._scheduleManager.buildSchedule();
 
+            const clockFormat = this._settings.clockFormat;
+            this._indicator.clockFormat = clockFormat;
+            this._menu.clockFormat = clockFormat;
             this._menu.populate(this._scheduleManager.schedule);
 
             this._soundFile = Gio.File.new_for_path(this.path + "/assets/audio/athan.ogg"); // TODO: don't include if sound disabled

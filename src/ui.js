@@ -4,13 +4,24 @@ import St from "gi://St";
 import Clutter from "gi://Clutter";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
+import { gettext as _, ngettext } from "resource:///org/gnome/shell/extensions/extension.js";
+
+function getTimeFormat(clockFormat) {
+    return clockFormat === "12h" ? _("%-I:%M %p") : _("%R");
+}
 
 export class Menu extends PopupMenu.PopupMenu {
+    #timeFormat;
+
     constructor(sourceActor, settings, extensionPath) {
         super(sourceActor, 0.5, St.Side.TOP);
         this._settings = settings;
         this._extensionPath = extensionPath;
         this._currentActiveIndex = null;
+    }
+
+    set clockFormat(clockFormat) {
+        this.#timeFormat = getTimeFormat(clockFormat);
     }
 
     populate(schedule) {
@@ -32,7 +43,7 @@ export class Menu extends PopupMenu.PopupMenu {
             menuItem.add_child(new St.Widget({ x_expand: true }));
             menuItem.add_child(
                 new St.Label({
-                    text: prayer.time.format(this._settings.timeFormat),
+                    text: prayer.time.format(this.#timeFormat),
                 }),
             );
 
@@ -62,7 +73,7 @@ export class Menu extends PopupMenu.PopupMenu {
             if (nameLabel.text !== prayer.name) nameLabel.set_text(prayer.name);
 
             const timeLabel = children[children.length - 1];
-            const formattedTime = prayer.time.format(this._settings.timeFormat);
+            const formattedTime = prayer.time.format(this.#timeFormat);
             if (timeLabel.text !== formattedTime) timeLabel.set_text(formattedTime);
         }
 
@@ -88,6 +99,10 @@ class IndicatorClass extends PanelMenu.Button {
 
     set text(value) {
         if (this._label.text !== value) this._label.set_text(value);
+    }
+
+    set clockFormat(clockFormat) {
+        this._timeFormat = getTimeFormat(clockFormat);
     }
 
     setUpcomingCountdown(prayerName, uSecLeft) {

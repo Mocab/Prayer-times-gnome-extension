@@ -46,14 +46,9 @@ export class Settings {
                 configurable: false,
             });
         }
-
-        Object.defineProperty(this.prototype, "timeFormat", {
-            get() {
-                return this.#desktopSettings.get_string("clock-format") === "12h" ? _("%-I:%M %p") : _("%R");
-            },
-            enumerable: true,
-            configurable: false,
-        });
+    }
+    get clockFormat() {
+        return this.#desktopSettings.get_string("clock-format");
     }
 
     constructor(gSettings) {
