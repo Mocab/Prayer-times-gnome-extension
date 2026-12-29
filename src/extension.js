@@ -47,6 +47,23 @@ export default class PrayerTime extends Extension {
                 case "reminder":
                     if (this._scheduleManager?.schedule) this._scheduleNextEvent();
                     return;
+                case "indicator-style":
+                    this._indicator.updateStyle(this._settings.indicatorStyle);
+                    return;
+                case "indicator-alignment": {
+                    const indicatorContainer = this._indicator.container;
+                    const targetBox = Main.panel[`_${this._settings.indicatorAlignment}Box`];
+                    if (targetBox) {
+                        indicatorContainer.get_parent().remove_child(indicatorContainer);
+                        targetBox.insert_child_at_index(indicatorContainer, this._settings.indicatorOrder);
+                    }
+                    return;
+                }
+                case "indicator-order": {
+                    const indicatorContainer = this._indicator.container;
+                    indicatorContainer.get_parent().set_child_at_index(indicatorContainer, this._settings.indicatorOrder);
+                    return;
+                }
                 default:
                     this.reInit();
             }

@@ -98,6 +98,37 @@
 			</choices>
 			<description>Show a live countdown or a static time.</description>
 		</key>
+		<key name="indicator-style" type="s">
+			<summary>Indicator style</summary>
+			<default>'name'</default>
+			<choices>
+				<choice value='name'/>
+				<choice value='icon'/>
+				<choice value='both'/>
+			</choices>
+			<description>Show the prayer name, icon, or both in the indicator.</description>
+		</key>
+		<key name="indicator-alignment" type="s">
+			<summary>Indicator alignment</summary>
+			<default>'center'</default>
+			<choices>
+				<choice value='left'/>
+				<choice value='center'/>
+				<choice value='right'/>
+			</choices>
+			<description>Where the indicator appears on the GNOME bar.</description>
+		</key>
+		<key name="indicator-order" type="i">
+			<summary>Indicator order</summary>
+			<default>1</default>
+			<range min="0" max="10"/>
+			<description>Order inside the panel section, from leftmost (0) to rightmost (10).</description>
+		</key>
+		<key name="use-symbolic-icons" type="b">
+			<summary>Use symbolic icons</summary>
+			<default>false</default>
+			<description>Use monochrome icons instead of full-color icons.</description>
+		</key>
 
 		<key name="notify-prayer" type="b">
 			<summary>Send notifications</summary>

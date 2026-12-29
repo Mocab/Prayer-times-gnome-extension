@@ -1,4 +1,3 @@
-import Gio from "gi://Gio";
 import GObject from "gi://GObject";
 import St from "gi://St";
 import Clutter from "gi://Clutter";
@@ -29,12 +28,7 @@ export class Menu extends PopupMenu.PopupMenu {
             const nameLabel = new St.Label({ text: prayer.name, style_class: "menu-prayer-name" });
             const timeLabel = new St.Label({ text: prayer.time.format(this.#timeFormat) });
 
-            item.add_child(
-                new St.Icon({
-                    gicon: Gio.icon_new_for_string(`${this._extensionPath}/assets/icons/${prayer.id}.svg`),
-                    icon_size: 20,
-                }),
-            );
+            item.add_child(new St.Icon({ gicon: prayer.icon, style_class: "menu-prayer-icon" }));
             item.add_child(nameLabel);
             item.add_child(new St.Widget({ x_expand: true }));
             item.add_child(timeLabel);
@@ -85,6 +79,9 @@ class IndicatorClass extends PanelMenu.Button {
 
         this._box = new St.BoxLayout({ style_class: "indicator-box" });
 
+        this._icon = new St.Icon({ style_class: "indicator-icon", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._icon);
+
         this._prayer = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
         this._box.add_child(this._prayer);
 
@@ -92,16 +89,22 @@ class IndicatorClass extends PanelMenu.Button {
         this._box.add_child(this._detail);
 
         this.add_child(this._box);
+        this.updateStyle(indicatorStyle);
     }
 
     set clockFormat(clockFormat) {
         this._timeFormat = getTimeFormat(clockFormat);
     }
 
+    updateStyle(indicatorStyle) {
+        this._icon.visible = indicatorStyle !== "name";
+        this._prayer.visible = indicatorStyle !== "icon";
+    }
+
     setPrayer(prayer) {
         this._prayer.text = prayer.name;
     }
-    
+
     setCountdown(minsLeft) {
         this._detail.text = _("%dh %02dm").format((minsLeft / 60) | 0, minsLeft % 60);
     }

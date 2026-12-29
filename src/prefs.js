@@ -317,6 +317,49 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             }),
         );
 
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "indicator-style",
+                title: _("Indicator style"),
+                subtitle: _("Show the prayer name, icon, or both in the indicator."),
+                entries: [
+                    { id: "name", name: _("Name") },
+                    { id: "icon", name: _("Icon") },
+                    { id: "both", name: _("Icon & name") },
+                ],
+            }),
+        );
+
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "indicator-alignment",
+                title: _("Indicator alignment"),
+                subtitle: _("Where the indicator appears on the GNOME bar."),
+                entries: [
+                    { id: "left", name: _("Left") },
+                    { id: "center", name: _("Center") },
+                    { id: "right", name: _("Right") },
+                ],
+            }),
+        );
+
+        const indicatorOrderRow = new Adw.SpinRow({
+            title: _("Indicator order"),
+            subtitle: _("Order inside the panel section, from leftmost (0) to rightmost (10)."),
+            adjustment: new Gtk.Adjustment({ lower: 0, upper: 10, step_increment: 1 }),
+        });
+        group.add(indicatorOrderRow);
+        gSettings.bind("indicator-order", indicatorOrderRow, "value", Gio.SettingsBindFlags.DEFAULT);
+
+        const useSymbolicIconsRow = new Adw.SwitchRow({
+            title: _("Use symbolic icons"),
+            subtitle: _("Use monochrome icons instead of full-color icons."),
+        });
+        group.add(useSymbolicIconsRow);
+        gSettings.bind("use-symbolic-icons", useSymbolicIconsRow, "active", Gio.SettingsBindFlags.DEFAULT);
+
         return group;
     }
     #notificationGroup(gSettings) {

@@ -1,3 +1,4 @@
+import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
 import { GeoclueService } from "../geoclue-service.js";
@@ -110,7 +111,7 @@ export class ScheduleManager {
                 }
             }
 
-            if (this.#settings.isAutoLocation) this.#geoclue ??= new GeoclueService(schemaId, this.#notifier);
+            if (this.#settings.isAutoLocation) this.#geoclue ??= new GeoclueService(this.#settings.locationRefreshInterval, schemaId, this.#notifier, this.#refreshSchedule);
             local ??= new PrayerTimesCalculator(
                 (await this.#geoclue?.getLocation(cancellable)) ?? { latitude: this.#settings.latitude, longitude: this.#settings.longitude }, //
                 this.#settings.asrMethod,
@@ -126,10 +127,16 @@ export class ScheduleManager {
     }
 
     #buildPrayerList(prayerTimes) {
-        const prayer = (id, name) => ({ id, name, time: prayerTimes[id] ?? null });
+        const iconPrefix = this.#metadata.path + "/assets/icons/";
+        const iconSuffix = this.#settings.useSymbolicIcons ? "-symbolic.svg" : ".svg";
+        const prayer = (id, name) => ({
+            name,
+            time: prayerTimes[id],
+            icon: Gio.icon_new_for_string(iconPrefix + id + iconSuffix),
+        });
 
         const fajr = prayer("fajr", _("Fajr"));
-        const dhuhr = prayer("dhuhr", prayerTimes.dhuhr?.get_day_of_week() === 5 ? _("Jumaah") : _("Dhuhr"));
+        const dhuhr = prayer("dhuhr", prayerTimes.dhuhr.get_day_of_week() === 5 ? _("Jumaah") : _("Dhuhr"));
         const asr = prayer("asr", _("Asr"));
         const maghrib = prayer("maghrib", _("Maghrib"));
         const isha = prayer("isha", _("Isha"));
