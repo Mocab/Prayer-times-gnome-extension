@@ -1,89 +1,128 @@
 import GLib from "gi://GLib";
-import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
-import { MawaqitClient } from "./online/mawaqit-client.js";
-import { CalculationProvider } from "./local/calculation-provider.js";
+import { GeoclueService } from "../geoclue-service.js";
+import { MawaqitClient } from "./providers/mawaqit-client.js";
+import { PrayerTimesCalculator } from "./local/prayer-times-calculator.js";
 
 export class ScheduleManager {
     #settings;
-    #settingsChangedId = null;
-    static #SETTING_KEYS = new Set(["prayer-time-source", "auto-location", "latitude", "longitude", "preset-methods", "fajr-angle", "isha-angle", "asr-method", "high-latitude-adjustment", "include-sunnah", "mawaqit-slug"]);
-    #extensionName;
-    #schedule = { prayers: [], nextPrayerI: 0 };
+    #metadata;
+    #notifier;
+    #refreshSchedule;
+    #cancellable = null;
+    #geoclue = null;
+    schedule = null;
 
-    constructor(settings, extensionName, reInit) {
+    constructor(settings, metadata, notifier, refreshSchedule) {
         this.#settings = settings;
-        this.#extensionName = extensionName;
-        this.#settingsChangedId = settings.connect("changed", (_settings, key) => {
-            if (ScheduleManager.#SETTING_KEYS.has(key)) reInit();
-        });
+        this.#metadata = metadata;
+        this.#notifier = notifier;
+        this.#refreshSchedule = refreshSchedule;
     }
 
-    get schedule() {
-        return this.#schedule;
-    }
     get nextPrayer() {
-        return this.#schedule.prayers[this.#schedule.nextPrayerI];
+        return this.schedule.prayers[this.schedule.nextPrayerIndex];
     }
-    get nextPrayerIndex() {
-        return this.#schedule.nextPrayerI;
+    get isLastPrayer() {
+        return this.schedule.nextPrayerIndex === this.schedule.prayers.length - 1;
     }
 
     async buildSchedule() {
-        const provider = await this.#getProvider();
-        const now = GLib.DateTime.new_now_local();
-        const todayTimes = provider.getTimes(now);
+        const { cancellable, getTimes } = this.#createFetcher();
+        try {
+            const now = GLib.DateTime.new_now_local();
+            let targetTimes = await getTimes(now);
+            let nextPrayerIndex = null;
 
-        // before today fajr
-        if (now.compare(todayTimes.fajr) < 0) {
-            const yesterdayTimes = provider.getTimes(now.add_days(-1));
-            // edge case when new day but yesterday isha hasn't passed
-            if (now.compare(yesterdayTimes.isha) < 0) {
-                const prayers = this.#buildPrayerList(yesterdayTimes);
-                this.#schedule = { prayers, nextPrayerI: prayers.length - 1 };
-                return;
+            if (now.compare(targetTimes.fajr) < 0) {
+                const yesterdayTimes = await getTimes(now.add_days(-1));
+                // new day but yesterday's isha hasn't passed
+                if (now.compare(yesterdayTimes.isha) < 0) {
+                    targetTimes = yesterdayTimes;
+                    nextPrayerIndex = -1;
+                } else {
+                    nextPrayerIndex = 0;
+                }
+            } else if (now.compare(targetTimes.isha) >= 0) {
+                // same day but isha has already arrived
+                targetTimes = await getTimes(now.add_days(1));
+                nextPrayerIndex = 0;
             }
-            // otherwise next is today fajr
-            this.#schedule = { prayers: this.#buildPrayerList(todayTimes), nextPrayerI: 0 };
-            return;
-        }
 
-        // after today isha
-        if (now.compare(todayTimes.isha) >= 0) {
-            this.#schedule = {
-                prayers: this.#buildPrayerList(provider.getTimes(now.add_days(1))),
-                nextPrayerI: 0,
-            };
-            return;
-        }
+            if (cancellable.is_cancelled()) return null;
 
-        // between today fajr and isha
-        const prayers = this.#buildPrayerList(todayTimes);
-        this.#schedule = { prayers, nextPrayerI: prayers.findIndex((p) => p.time.compare(now) > 0) };
+            const prayers = this.#buildPrayerList(targetTimes);
+            if (nextPrayerIndex === -1) {
+                nextPrayerIndex = prayers.length - 1;
+            } else if (nextPrayerIndex === null) {
+                for (let i = 1; i < prayers.length; i++) {
+                    if (prayers[i].time.compare(now) > 0) {
+                        nextPrayerIndex = i;
+                        break;
+                    }
+                }
+            }
+            this.schedule = { prayers, nextPrayerIndex };
+            return true;
+        } catch (e) {
+            if (cancellable.is_cancelled()) return null;
+            this.#notifier.notifyError(_("Failed to Build Schedule"), e.message);
+            return false;
+        }
     }
 
-    async advanceToNextPrayer() {
-        if (this.#schedule.nextPrayerI < this.#schedule.prayers.length - 1) {
-            this.#schedule.nextPrayerI++;
-        } else {
-            this.#schedule = {
-                prayers: this.#buildPrayerList((await this.#getProvider()).getTimes(this.#schedule.prayers[0].time.add_days(1))),
-                nextPrayerI: 0,
-            };
+    async advanceToNextDay() {
+        const { cancellable, getTimes } = this.#createFetcher();
+        try {
+            const tomorrowTimes = await getTimes(this.schedule.prayers[0].time.add_days(1));
+            if (cancellable.is_cancelled()) return null;
+            this.schedule = { prayers: this.#buildPrayerList(tomorrowTimes), nextPrayerIndex: 0 };
+            return true;
+        } catch (e) {
+            if (cancellable.is_cancelled()) return null;
+            this.#notifier.notifyError(_("Failed to Advance to New Day"), e.message);
+            return false;
         }
     }
 
-    async #getProvider() {
-        // to optimise for buildSchedule(), store all cache in provider class and provide getTimes() method
-        if (this.#settings.source === "mawaqit") {
-            try {
-                return await MawaqitClient.create(this.#settings, this.#extensionName);
-            } catch (e) {
-                const locationType = this.#settings.isAutoLocation ? "automatic location detection" : "manual location";
-                Main.notify(this.#extensionName, _("Failed to connect to Mawaqit. Defaulting to local calculations with %s: %s").format(locationType, e.message));
+    #createFetcher() {
+        this.#cancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this.#cancellable = cancellable;
+
+        const schemaId = this.#metadata["settings-schema"];
+        let mawaqit = null;
+        let local = null;
+        let fellBackToLocal = false;
+        const getTimes = async (dateTime) => {
+            if (cancellable.is_cancelled()) throw new Error("Cancelled");
+            const ymd = dateTime.get_ymd();
+
+            if (this.#settings.prayerTimeSource === "mawaqit" && !fellBackToLocal) {
+                try {
+                    mawaqit ??= await MawaqitClient.create(this.#settings.mawaqitSlug, schemaId, cancellable);
+                    return mawaqit.getTimes(ymd);
+                } catch (e) {
+                    if (cancellable.is_cancelled()) throw e;
+                    fellBackToLocal = true;
+                    const locationType = this.#settings.isAutoLocation ? _("automatic location detection") : _("manual location");
+                    this.#notifier.notifyError(_("Mawaqit Client Failed"), _("Defaulting to local calculations with %s: %s").format(locationType, e.message));
+                }
             }
-        }
-        return await CalculationProvider.init(this.#settings, this.#extensionName);
+
+            if (this.#settings.isAutoLocation) this.#geoclue ??= new GeoclueService(schemaId, this.#notifier);
+            local ??= new PrayerTimesCalculator(
+                (await this.#geoclue?.getLocation(cancellable)) ?? { latitude: this.#settings.latitude, longitude: this.#settings.longitude }, //
+                this.#settings.asrMethod,
+                this.#settings.presetMethod,
+                this.#settings.fajrAngle,
+                this.#settings.ishaAngle,
+                this.#settings.highLatAdjustment,
+            );
+            return local.getTimes(ymd);
+        };
+
+        return { cancellable, getTimes };
     }
 
     #buildPrayerList(prayerTimes) {
@@ -101,9 +140,9 @@ export class ScheduleManager {
     }
 
     destroy() {
-        if (this.#settingsChangedId) {
-            this.#settings.disconnect(this.#settingsChangedId);
-            this.#settingsChangedId = null;
-        }
+        this.#geoclue?.destroy();
+        this.#geoclue = null;
+        this.#cancellable?.cancel();
+        this.#cancellable = null;
     }
 }
