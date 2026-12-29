@@ -75,106 +75,6 @@ export default class PrayerTime extends Extension {
         });
     }
 
-    async _init() {
-        this._scheduleManager = new ScheduleManager(this._settings, this.metadata, this._notifier, () => this.refreshSchedule());
-        if (!this._isScheduleReady(await this._scheduleManager.buildSchedule())) return;
-
-        const clockFormat = this._settings.clockFormat;
-        this._indicator.clockFormat = clockFormat;
-        this._menu.clockFormat = clockFormat;
-        this._menu.populate(this._scheduleManager.schedule);
-        this._scheduleNextEvent();
-    }
-
-    _isScheduleReady(status) {
-        if (status === true) return true;
-        if (status !== null) this._scheduleTimeout(300, () => this.reInit());
-        return false;
-    }
-
-    _stopTimer() {
-        if (this._timeoutId) {
-            GLib.source_remove(this._timeoutId);
-            this._timeoutId = null;
-        }
-    }
-
-    _scheduleTimeout(seconds, callback) {
-        this._stopTimer();
-        this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
-            this._timeoutId = null;
-            callback();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    _startCountdownTimer(targetSec, prayerSec, onComplete) {
-        const tick = () => {
-            const nowSec = Math.floor(GLib.get_real_time() / 1e6);
-            const secLeft = targetSec - nowSec;
-
-            if (secLeft <= 0) {
-                onComplete();
-                return;
-            }
-
-            this._indicator.setCountdown(Math.ceil((prayerSec - nowSec) / 60));
-            this._scheduleTimeout(secLeft % 60 || 60, tick);
-        };
-        tick();
-    }
-
-    _scheduleNextEvent() {
-        const nextPrayer = this._scheduleManager.nextPrayer;
-        this._indicator.setPrayer(nextPrayer);
-
-        const nowSec = Math.floor(GLib.get_real_time() / 1e6);
-        const prayerSec = nextPrayer.time.to_unix();
-        const reminderMins = this._settings.reminder;
-
-        const reminderTimeSec = prayerSec - reminderMins * 60;
-        const isReminder = reminderMins > 0 && reminderTimeSec > nowSec;
-        const targetSec = isReminder ? reminderTimeSec : prayerSec;
-
-        const onComplete = async () => {
-            if (isReminder) {
-                this._onReminder(nextPrayer, reminderMins);
-            } else {
-                if (!this._isScheduleReady(await this._onPrayerTime(nextPrayer).catch((e) => console.error(`${this.metadata.name}: Unexpected error during prayer arrival:`, e)))) return;
-            }
-            this._scheduleTimeout(60, () => this._scheduleNextEvent());
-        };
-
-        if (this._settings.displayMode === "countdown") {
-            this._startCountdownTimer(targetSec, prayerSec, onComplete);
-        } else {
-            this._indicator.setUpcomingTime(this._scheduleManager.nextPrayer);
-            this._scheduleTimeout(Math.max(1, targetSec - nowSec), onComplete);
-        }
-    }
-
-    _onReminder(prayer, reminderMins) {
-        this._indicator.setReminder(reminderMins);
-        this._notifier.notifyReminder(prayer, reminderMins);
-    }
-    async _onPrayerTime(prayer) {
-        this._indicator.setArrival();
-        this._notifier.notifyArrival(prayer);
-
-        if (this._settings.isSound) {
-            this._soundFile ??= Gio.File.new_for_path(this.path + "/assets/audio/athan.ogg");
-            global.display.get_sound_player().play_from_file(this._soundFile, _("Call to prayer"), null);
-        }
-
-        if (this._scheduleManager.isLastPrayer) {
-            const status = await this._scheduleManager.advanceToNextDay();
-            if (status === true && this._menu) this._menu.update(this._scheduleManager.schedule);
-            return status;
-        }
-        this._menu.setActivePrayer(++this._scheduleManager.schedule.nextPrayerIndex);
-        return true;
-    }
-
     async refreshSchedule() {
         this._stopTimer();
 
@@ -214,5 +114,103 @@ export default class PrayerTime extends Extension {
         this._notifier = null;
 
         this._settings = null;
+    }
+
+    async _init() {
+        this._scheduleManager = new ScheduleManager(this._settings, this.metadata, this._notifier, () => this.refreshSchedule());
+        if (!this._isScheduleReady(await this._scheduleManager.buildSchedule())) return;
+
+        const clockFormat = this._settings.clockFormat;
+        this._indicator.clockFormat = clockFormat;
+        this._menu.clockFormat = clockFormat;
+        this._menu.populate(this._scheduleManager.schedule);
+        this._scheduleNextEvent();
+    }
+
+    _isScheduleReady(status) {
+        if (status === true) return true;
+        if (status !== null) this._scheduleTimeout(300, () => this.reInit());
+        return false;
+    }
+
+    _scheduleNextEvent() {
+        const nextPrayer = this._scheduleManager.nextPrayer;
+        this._indicator.setPrayer(nextPrayer);
+
+        const nowSec = Math.floor(GLib.get_real_time() / 1e6);
+        const prayerSec = nextPrayer.time.to_unix();
+        const reminderMins = this._settings.reminder;
+
+        const reminderTimeSec = prayerSec - reminderMins * 60;
+        const isReminder = reminderMins > 0 && reminderTimeSec > nowSec;
+        const targetSec = isReminder ? reminderTimeSec : prayerSec;
+
+        const onComplete = async () => {
+            if (isReminder) {
+                this._onReminder(nextPrayer, reminderMins);
+            } else {
+                if (!this._isScheduleReady(await this._onPrayerTime(nextPrayer).catch((e) => console.error(`${this.metadata.name}: Unexpected error during prayer arrival:`, e)))) return;
+            }
+            this._scheduleTimeout(60, () => this._scheduleNextEvent());
+        };
+
+        if (this._settings.displayMode === "countdown") {
+            this._startCountdownTimer(targetSec, prayerSec, onComplete);
+        } else {
+            this._indicator.setTime(nextPrayer.time);
+            this._scheduleTimeout(Math.max(1, targetSec - nowSec), onComplete);
+        }
+    }
+    _startCountdownTimer(targetSec, prayerSec, onComplete) {
+        const tick = () => {
+            const nowSec = Math.floor(GLib.get_real_time() / 1e6);
+            const secLeft = targetSec - nowSec;
+
+            if (secLeft <= 0) {
+                onComplete();
+                return;
+            }
+
+            this._indicator.setCountdown(Math.ceil((prayerSec - nowSec) / 60));
+            this._scheduleTimeout(secLeft % 60 || 60, tick);
+        };
+        tick();
+    }
+    _onReminder(prayer, reminderMins) {
+        this._indicator.setReminder(reminderMins);
+        this._notifier.notifyReminder(prayer, reminderMins);
+    }
+    async _onPrayerTime(prayer) {
+        this._indicator.setArrival();
+        this._notifier.notifyArrival(prayer);
+
+        if (this._settings.isSound) {
+            this._soundFile ??= Gio.File.new_for_path(this.path + "/assets/audio/athan.ogg");
+            global.display.get_sound_player().play_from_file(this._soundFile, _("Call to prayer"), null);
+        }
+
+        if (this._scheduleManager.isLastPrayer) {
+            const status = await this._scheduleManager.advanceToNextDay();
+            if (status === true && this._menu) this._menu.update(this._scheduleManager.schedule);
+            return status;
+        }
+        this._menu.setActivePrayer(++this._scheduleManager.schedule.nextPrayerIndex);
+        return true;
+    }
+
+    _scheduleTimeout(seconds, callback) {
+        this._stopTimer();
+        this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
+            this._timeoutId = null;
+            callback();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopTimer() {
+        if (this._timeoutId) {
+            GLib.source_remove(this._timeoutId);
+            this._timeoutId = null;
+        }
     }
 }

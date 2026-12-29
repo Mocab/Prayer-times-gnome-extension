@@ -102,6 +102,7 @@ class IndicatorClass extends PanelMenu.Button {
     }
 
     setPrayer(prayer) {
+        this._icon.gicon = prayer.icon;
         this._prayer.text = prayer.name;
     }
 
