@@ -1,8 +1,6 @@
-# Language translation template file
-# To submit a translation, copy this file and rename it to <language code>.po , example: ar.po for arabic. After filling up everything create a PR
-
-# <language> translation for Prayer Times Extension.
-# This file is distributed under the same license as the Prayer Times Extension.
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
@@ -10,125 +8,76 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-28 22:13+0100\n"
+"POT-Creation-Date: 2026-12-28 20:08+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: \n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/extension.js:19
-msgid "%-I:%M %p"
-msgstr ""
-
-#: src/extension.js:19
-msgid "%R"
-msgstr ""
-
-#: src/extension.js:49
+#: src/extension.js:30
 #, javascript-format
-msgid ""
-"Failed to detect system sleep. Prayer times won't update automatically when "
-"your computer wakes up: %s"
+msgid "%s Updated"
 msgstr ""
 
-#: src/extension.js:102
-msgid "Fajr"
-msgstr ""
-
-#: src/extension.js:105
-msgid "Jumaah"
-msgstr ""
-
-#: src/extension.js:105
-msgid "Dhuhr"
-msgstr ""
-
-#: src/extension.js:108
-msgid "Asr"
-msgstr ""
-
-#: src/extension.js:109
-msgid "Maghrib"
-msgstr ""
-
-#: src/extension.js:110
-msgid "Isha"
-msgstr ""
-
-#: src/extension.js:113
-msgid "Duha"
-msgstr ""
-
-#: src/extension.js:129
+#: src/extension.js:30
 #, javascript-format
-msgid ""
-"Failed to connect to Mawaqit. Defaulting to automatic location detection: %s"
+msgid "Extension has been updated to v%d."
 msgstr ""
 
-#: src/extension.js:129
+#: src/extension.js:32
+msgid "Review Changes"
+msgstr ""
+
+#: src/extension.js:189
+msgid "Call to prayer"
+msgstr ""
+
+#: src/geoclue-service.js:32
+msgid "Failed to Find Location Automatically"
+msgstr ""
+
+#: src/geoclue-service.js:32
 #, javascript-format
-msgid "Failed to connect to Mawaqit. Defaulting to manual location: %s"
+msgid "Defaulting to manual location: %s"
 msgstr ""
 
-#: src/extension.js:143
+#: src/geoclue-service.js:45
+msgid "Automatic location is unavailable."
+msgstr ""
+
+#: src/geoclue-service.js:93
+msgid "Failed to Check For Location Changes"
+msgstr ""
+
+#: src/geoclue-service.js:93
 #, javascript-format
-msgid ""
-"Failed to find location automatically. Defaulting to manual calculations: %s"
+msgid "Any location changes will be ignored: %s"
 msgstr ""
 
-#: src/extension.js:158
+#: src/notification-manager.js:17
 #, javascript-format
 msgid "Time for %s"
 msgstr ""
 
-#: src/extension.js:177
+#: src/notification-manager.js:17
+msgid "It is time to pray."
+msgstr ""
+
+#: src/notification-manager.js:21
 #, javascript-format
-msgid "%s in %d minutes"
+msgid "%s Reminder"
 msgstr ""
 
-#: src/extension.js:186
+#: src/notification-manager.js:21
 #, javascript-format
-msgid "%s in %s"
-msgstr ""
-
-#: src/extension.js:186
-#, javascript-format
-msgid "%s: %s"
-msgstr ""
-
-#: src/mawaqit-client.js:46
-#, javascript-format
-msgid "MawaqitClient: Failed to write cache file: %s"
-msgstr ""
-
-#: src/mawaqit-client.js:54
-#, javascript-format
-msgid "MawaqitClient: Failed to update the Mawaqit prayers cache: %s"
-msgstr ""
-
-#: src/mawaqit-client.js:63
-msgid "Unexpected prayer data structure or array length"
-msgstr ""
-
-#: src/mawaqit-client.js:81
-msgid "Invalid Mawaqit mosque URL slug."
-msgstr ""
-
-#: src/mawaqit-client.js:84
-#, javascript-format
-msgid "Network error: HTTP %s"
-msgstr ""
-
-#: src/mawaqit-client.js:89
-msgid "Failed to parse prayer schedule from Mawaqit."
-msgstr ""
-
-#: src/mawaqit-client.js:91
-msgid "Expected calendar to be 12 months long."
-msgstr ""
+msgid "Begins in %d minute."
+msgid_plural "Begins in %d minutes."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/prefs.js:14
 msgid "Calculations"
@@ -138,246 +87,429 @@ msgstr ""
 msgid "Display & Notifications"
 msgstr ""
 
-#: src/prefs.js:56
-msgid "Sources"
+#: src/prefs.js:66
+msgid "General"
 msgstr ""
 
-#: src/prefs.js:60 src/prefs.js:194
-msgid "Mawaqit"
-msgstr ""
-
-#: src/prefs.js:61
-msgid "Automatic Location"
-msgstr ""
-
-#: src/prefs.js:62
-msgid "Manual Location"
-msgstr ""
-
-#: src/prefs.js:65
+#: src/prefs.js:73
 msgid "Source"
 msgstr ""
 
-#: src/prefs.js:75
-msgid "Location Calculations"
+#: src/prefs.js:74
+msgid "Source used to get the prayer times."
 msgstr ""
 
-#: src/prefs.js:79
+#: src/prefs.js:76 src/prefs.js:232
+msgid "Mawaqit"
+msgstr ""
+
+#: src/prefs.js:77
+msgid "Local calculation"
+msgstr ""
+
+#: src/prefs.js:83
+msgid "Include sunnah prayers"
+msgstr ""
+
+#: src/prefs.js:92
+msgid "Local Calculations"
+msgstr ""
+
+#: src/prefs.js:96
+msgid "Automatic location"
+msgstr ""
+
+#: src/prefs.js:97
+msgid ""
+"Automatically find location. Will default to manual location if geoclue "
+"fails."
+msgstr ""
+
+#: src/prefs.js:105
+msgid "Location refresh interval"
+msgstr ""
+
+#: src/prefs.js:106
+msgid ""
+"How often to check if you moved more than 5 km from your last automatic "
+"location and update prayer times."
+msgstr ""
+
+#: src/prefs.js:108
+msgid "On startup"
+msgstr ""
+
+#: src/prefs.js:109
+msgid "Hourly"
+msgstr ""
+
+#: src/prefs.js:110
+msgid "Every 6 hours"
+msgstr ""
+
+#: src/prefs.js:111
+msgid "Daily"
+msgstr ""
+
+#: src/prefs.js:118
 msgid "Custom location"
 msgstr ""
 
-#: src/prefs.js:80
+#: src/prefs.js:119
 msgid ""
 "Used when \"manual location\" is selected or if Mawaqit and/or auto location "
 "fails."
 msgstr ""
 
-#: src/prefs.js:84
+#: src/prefs.js:122
 msgid "Latitude"
 msgstr ""
 
-#: src/prefs.js:97
+#: src/prefs.js:123
+msgid "North-south coordinate."
+msgstr ""
+
+#: src/prefs.js:135
 msgid "Longitude"
 msgstr ""
 
-#: src/prefs.js:112
+#: src/prefs.js:136
+msgid "East-west coordinate."
+msgstr ""
+
+#: src/prefs.js:150
 msgid "Muslim World League (London)"
 msgstr ""
 
-#: src/prefs.js:113
+#: src/prefs.js:151
 msgid "Egyptian General Authority of Survey"
 msgstr ""
 
-#: src/prefs.js:114
+#: src/prefs.js:152
 msgid "Musulmans de France"
 msgstr ""
 
-#: src/prefs.js:115
+#: src/prefs.js:153
 msgid "Islamic Society of North America"
 msgstr ""
 
-#: src/prefs.js:116
+#: src/prefs.js:154
 msgid "Uni of Islamic Sciences (Karachi)"
 msgstr ""
 
-#: src/prefs.js:117
+#: src/prefs.js:155
 msgid "Diyanet İşleri Başkanlığı (Turkey)"
 msgstr ""
 
-#: src/prefs.js:118
+#: src/prefs.js:156
 msgid "Umm al-Qura Uni (Makkah)"
 msgstr ""
 
-#: src/prefs.js:119
+#: src/prefs.js:157
 msgid "Jabatan Kemajuan Islam Malaysia"
 msgstr ""
 
-#: src/prefs.js:120
+#: src/prefs.js:158
 msgid "Spiritual Administration of Muslims of Russia"
 msgstr ""
 
-#: src/prefs.js:121
+#: src/prefs.js:159
 msgid "Custom"
 msgstr ""
 
-#: src/prefs.js:124
+#: src/prefs.js:164
 msgid "Preset methods"
 msgstr ""
 
-#: src/prefs.js:130
+#: src/prefs.js:165
+msgid "Preset Fajr and Isha angles."
+msgstr ""
+
+#: src/prefs.js:170
 msgid "Custom methods"
 msgstr ""
 
-#: src/prefs.js:133
+#: src/prefs.js:173
 msgid "Fajr angle"
 msgstr ""
 
-#: src/prefs.js:144
+#: src/prefs.js:184
 msgid "Isha angle"
 msgstr ""
 
-#: src/prefs.js:162
-msgid "Hanbali, Maliki, Shafi"
-msgstr ""
-
-#: src/prefs.js:163
-msgid "Hanafi"
-msgstr ""
-
-#: src/prefs.js:166
+#: src/prefs.js:205
 msgid "Asr shadow method"
 msgstr ""
 
-#: src/prefs.js:173
-msgid "Middle of night"
+#: src/prefs.js:206
+msgid "Shadow length rule for Asr."
 msgstr ""
 
-#: src/prefs.js:174
-msgid "One seventh of night"
+#: src/prefs.js:208
+msgid "Hanbali, Maliki, Shafi"
 msgstr ""
 
-#: src/prefs.js:175
-msgid "Angle based"
+#: src/prefs.js:209
+msgid "Hanafi"
 msgstr ""
 
-#: src/prefs.js:178
+#: src/prefs.js:218
 msgid "High latitude adjustment"
 msgstr ""
 
-#: src/prefs.js:185
-msgid "Include sunnah prayers"
+#: src/prefs.js:219
+msgid "High-latitude adjustment rule."
 msgstr ""
 
-#: src/prefs.js:195
+#: src/prefs.js:221
+msgid "Middle of night"
+msgstr ""
+
+#: src/prefs.js:222
+msgid "One seventh of night"
+msgstr ""
+
+#: src/prefs.js:223
+msgid "Angle based"
+msgstr ""
+
+#: src/prefs.js:233
 #, javascript-format
-msgid "Prayer data from %s."
+msgid "Prayer data from %s. On failure, falls back to local calculation mode."
 msgstr ""
 
-#: src/prefs.js:198
-msgid "No mosque selected"
+#: src/prefs.js:238
+msgid "Mosque slug"
 msgstr ""
 
-#: src/prefs.js:227
+#: src/prefs.js:243
+msgid "The unique identifier from the mosque's URL."
+msgstr ""
+
+#: src/prefs.js:254 src/prefs.js:297
+msgid "OK"
+msgstr ""
+
+#: src/prefs.js:274
+msgid "Slug cannot be empty"
+msgstr ""
+
+#: src/prefs.js:295
 #, javascript-format
-msgid "Failed to create the extension cache folder: %s"
+msgid "Server returned HTTP %d"
 msgstr ""
 
-#: src/prefs.js:235
+#: src/prefs.js:301
 #, javascript-format
-msgid "Failed to update the cached Mawaqit mosque label: %s"
+msgid "Failed: %s"
 msgstr ""
 
-#: src/prefs.js:249
-msgid "Search for a mosque"
-msgstr ""
-
-#: src/prefs.js:255
-msgid "Clear search"
-msgstr ""
-
-#: src/prefs.js:318
-#, javascript-format
-msgid "Network transport error: %s."
-msgstr ""
-
-#: src/prefs.js:321
-msgid "No data received from server."
-msgstr ""
-
-#: src/prefs.js:327
-msgid "Invalid data format received: expected an array."
-msgstr ""
-
-#: src/prefs.js:332
-msgid "No results found."
-msgstr ""
-
-#: src/prefs.js:358
-msgid "Error:"
-msgstr ""
-
-#: src/prefs.js:371
-msgid "Fallback to automatic location"
-msgstr ""
-
-#: src/prefs.js:372
-msgid ""
-"If Mawaqit fails, fall back to automatic location. Will always fall back to "
-"manual location if automatic location is disabled or unavailable."
-msgstr ""
-
-#: src/prefs.js:384
+#: src/prefs.js:319
 msgid "Display"
 msgstr ""
 
-#: src/prefs.js:388
-msgid "Countdown"
-msgstr ""
-
-#: src/prefs.js:389
-msgid "Time"
-msgstr ""
-
-#: src/prefs.js:392
+#: src/prefs.js:326
 msgid "Display mode"
 msgstr ""
 
-#: src/prefs.js:393
-msgid "Show next prayer countdown or time in the status area."
+#: src/prefs.js:327
+msgid "Show a live countdown or a static time."
 msgstr ""
 
-#: src/prefs.js:403
+#: src/prefs.js:329
+msgid "Countdown"
+msgstr ""
+
+#: src/prefs.js:330
+msgid "Time"
+msgstr ""
+
+#: src/prefs.js:339
+msgid "Indicator style"
+msgstr ""
+
+#: src/prefs.js:340
+msgid "Show the prayer name, icon, or both in the indicator."
+msgstr ""
+
+#: src/prefs.js:342
+msgid "Name"
+msgstr ""
+
+#: src/prefs.js:343
+msgid "Icon"
+msgstr ""
+
+#: src/prefs.js:344
+msgid "Icon & name"
+msgstr ""
+
+#: src/prefs.js:353
+msgid "Indicator alignment"
+msgstr ""
+
+#: src/prefs.js:354
+msgid "Where the indicator appears on the GNOME bar."
+msgstr ""
+
+#: src/prefs.js:356
+msgid "Left"
+msgstr ""
+
+#: src/prefs.js:357
+msgid "Center"
+msgstr ""
+
+#: src/prefs.js:358
+msgid "Right"
+msgstr ""
+
+#: src/prefs.js:364
+msgid "Indicator order"
+msgstr ""
+
+#: src/prefs.js:365
+msgid "Order inside the panel section, from leftmost (0) to rightmost (10)."
+msgstr ""
+
+#: src/prefs.js:372
+msgid "Use symbolic icons"
+msgstr ""
+
+#: src/prefs.js:373
+msgid "Use monochrome icons instead of full-color icons."
+msgstr ""
+
+#: src/prefs.js:382
 msgid "Notifications"
 msgstr ""
 
-#: src/prefs.js:407
+#: src/prefs.js:386
 msgid "Send notifications"
 msgstr ""
 
-#: src/prefs.js:413
+#: src/prefs.js:387
+msgid "Send a notification for reminders and prayers."
+msgstr ""
+
+#: src/prefs.js:393
 msgid "Play takbir for prayers"
 msgstr ""
 
-#: src/prefs.js:419
+#: src/prefs.js:399
 msgid "Number of minutes to notify before prayer"
 msgstr ""
 
-#: src/setting-manager.js:26
+#: src/providers/mawaqit-client.js:17
+msgid "Empty Mawaqit mosque slug"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:23
+msgid "Failed to parse timezone from Mawaqit"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:31
+msgid "Unexpected prayer data structure or array length"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:35 src/providers/mawaqit-client.js:39
+msgid "Unexpected prayer time format"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:128
+msgid "Invalid Mawaqit mosque URL slug"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:132
 #, javascript-format
-msgid "%s Updated"
+msgid "Network error: HTTP %s"
 msgstr ""
 
-#: src/setting-manager.js:27
+#: src/providers/mawaqit-client.js:135
+msgid "Empty response from Mawaqit"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:139
+msgid "Failed to parse prayer schedule from Mawaqit"
+msgstr ""
+
+#: src/providers/mawaqit-client.js:142
+msgid "Expected calendar to be 12 months long"
+msgstr ""
+
+#: src/schedule-manager.js:70
+msgid "Failed to Build Schedule"
+msgstr ""
+
+#: src/schedule-manager.js:84
+msgid "Failed to Advance to New Day"
+msgstr ""
+
+#: src/schedule-manager.js:109
+msgid "automatic location detection"
+msgstr ""
+
+#: src/schedule-manager.js:109
+msgid "manual location"
+msgstr ""
+
+#: src/schedule-manager.js:110
+msgid "Mawaqit Client Failed"
+msgstr ""
+
+#: src/schedule-manager.js:110
 #, javascript-format
-msgid ""
-"Extension has been updated to v%d. Please review any potential breaking "
-"changes."
+msgid "Defaulting to local calculations with %s: %s"
 msgstr ""
 
-#: src/setting-manager.js:31
-msgid "Review Changes"
+#: src/schedule-manager.js:138
+msgid "Fajr"
 msgstr ""
 
-#: src/setting-manager.js:35
-msgid "Dismiss"
+#: src/schedule-manager.js:139
+msgid "Jumaah"
+msgstr ""
+
+#: src/schedule-manager.js:139
+msgid "Dhuhr"
+msgstr ""
+
+#: src/schedule-manager.js:140
+msgid "Asr"
+msgstr ""
+
+#: src/schedule-manager.js:141
+msgid "Maghrib"
+msgstr ""
+
+#: src/schedule-manager.js:142
+msgid "Isha"
+msgstr ""
+
+#: src/schedule-manager.js:145
+msgid "Duha"
+msgstr ""
+
+#: src/ui.js:9
+msgid "%-I:%M %p"
+msgstr ""
+
+#: src/ui.js:9
+msgid "%R"
+msgstr ""
+
+#: src/ui.js:110
+#, javascript-format
+msgid "%dh %02dm"
+msgstr ""
+
+#: src/ui.js:117
+#, javascript-format
+msgid "in %d minute"
+msgid_plural "in %d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui.js:120
+msgid "now"
 msgstr ""

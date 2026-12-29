@@ -1,99 +1,123 @@
-import Gio from "gi://Gio";
 import GObject from "gi://GObject";
 import St from "gi://St";
 import Clutter from "gi://Clutter";
-
-import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
+import { gettext as _, ngettext } from "resource:///org/gnome/shell/extensions/extension.js";
+
+function getTimeFormat(clockFormat) {
+    return clockFormat === "12h" ? _("%-I:%M %p") : _("%R");
+}
 
 export class Menu extends PopupMenu.PopupMenu {
-    constructor(sourceActor, arrowAlignment, arrowSide, extensionPath, timeFormat) {
-        super(sourceActor, arrowAlignment, arrowSide);
-        this.extensionPath = extensionPath;
-        this._currentActiveIndex = null;
-        this._timeFormat = timeFormat;
+    #timeFormat;
+    #currentActiveIndex = -1;
+    #rows = [];
+
+    constructor(sourceActor) {
+        super(sourceActor, 0.5, St.Side.TOP);
+    }
+
+    set clockFormat(clockFormat) {
+        this.#timeFormat = getTimeFormat(clockFormat);
     }
 
     populate(schedule) {
         for (const prayer of schedule.prayers) {
-            const menuItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, activate: false, hover: false });
+            const item = new PopupMenu.PopupBaseMenuItem({ reactive: false, activate: false, hover: false });
+            const nameLabel = new St.Label({ text: prayer.name, style_class: "menu-prayer-name" });
+            const timeLabel = new St.Label({ text: prayer.time.format(this.#timeFormat) });
 
-            menuItem.add_child(
-                new St.Icon({
-                    gicon: Gio.icon_new_for_string(`${this.extensionPath}/assets/icons/${prayer.id}.svg`),
-                    icon_size: 20,
-                }),
-            );
-            menuItem.add_child(
-                new St.Label({
-                    text: prayer.name,
-                    style_class: "prayer-name",
-                }),
-            );
-            menuItem.add_child(new St.Widget({ x_expand: true }));
-            menuItem.add_child(
-                new St.Label({
-                    text: prayer.time.format(this._timeFormat),
-                }),
-            );
+            item.add_child(new St.Icon({ gicon: prayer.icon, style_class: "menu-prayer-icon" }));
+            item.add_child(nameLabel);
+            item.add_child(new St.Widget({ x_expand: true }));
+            item.add_child(timeLabel);
 
-            this.addMenuItem(menuItem);
+            this.#rows.push({ item, nameLabel, timeLabel });
+            this.addMenuItem(item);
         }
-        this.highlightItem(schedule.nextPrayerI);
+        this.setActivePrayer(schedule.nextPrayerIndex);
     }
 
-    highlightItem(i) {
-        const items = this._getMenuItems();
-        if (!items[i]) return;
+    setActivePrayer(i) {
+        if (i === this.#currentActiveIndex) return;
 
-        items[this._currentActiveIndex]?.remove_style_class_name("prayer-next");
+        this.#rows[this.#currentActiveIndex]?.item.remove_style_class_name("menu-prayer-next");
 
-        items[i].add_style_class_name("prayer-next");
-        this._currentActiveIndex = i;
+        this.#rows[i].item.add_style_class_name("menu-prayer-next");
+        this.#currentActiveIndex = i;
     }
 
     update(schedule) {
-        const rows = this._getMenuItems();
-
-        for (let i = 0; i < rows.length; i++) {
-            const children = rows[i].get_children();
-            const prayer = schedule.prayers[i];
-
-            const nameLabel = children[1];
-            if (nameLabel.text !== prayer.name) nameLabel.set_text(prayer.name);
-
-            const timeLabel = children[children.length - 1];
-            const formattedTime = prayer.time.format(this._timeFormat);
-            if (timeLabel.text !== formattedTime) timeLabel.set_text(formattedTime);
+        if (this.#rows.length !== schedule.prayers.length) {
+            this.clear();
+            this.populate(schedule);
+            return;
         }
 
-        this.highlightItem(schedule.nextPrayerI);
+        for (let i = 0; i < this.#rows.length; i++) {
+            const { nameLabel, timeLabel } = this.#rows[i];
+            const prayer = schedule.prayers[i];
+
+            if (nameLabel.text !== prayer.name) nameLabel.text = prayer.name;
+            const formattedTime = prayer.time.format(this.#timeFormat);
+            if (timeLabel.text !== formattedTime) timeLabel.text = formattedTime;
+        }
+        this.setActivePrayer(schedule.nextPrayerIndex);
     }
 
-    destroy() {
+    clear() {
         this.removeAll();
-        this._currentActiveIndex = null;
+        this.#rows = [];
+        this.#currentActiveIndex = -1;
     }
 }
 
 class IndicatorClass extends PanelMenu.Button {
-    _init(extensionName) {
-        super._init(0.5, extensionName, true);
-        this._label = new St.Label({
-            text: "...",
-            y_align: Clutter.ActorAlign.CENTER,
-            style: "padding: 0px 12px;",
-        });
-        this.add_child(this._label);
+    constructor(extensionName, indicatorStyle) {
+        super(0.5, extensionName, true);
+
+        this._box = new St.BoxLayout({ style_class: "indicator-box" });
+
+        this._icon = new St.Icon({ style_class: "indicator-icon", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._icon);
+
+        this._prayer = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._prayer);
+
+        this._detail = new St.Label({ text: "...", y_align: Clutter.ActorAlign.CENTER });
+        this._box.add_child(this._detail);
+
+        this.add_child(this._box);
+        this.updateStyle(indicatorStyle);
     }
 
-    get text() {
-        return this._label.text;
+    set clockFormat(clockFormat) {
+        this._timeFormat = getTimeFormat(clockFormat);
     }
 
-    set text(value) {
-        if (this._label.text !== value) this._label.set_text(value);
+    updateStyle(indicatorStyle) {
+        this._icon.visible = indicatorStyle !== "name";
+        this._prayer.visible = indicatorStyle !== "icon";
+    }
+
+    setPrayer(prayer) {
+        this._icon.gicon = prayer.icon;
+        this._prayer.text = prayer.name;
+    }
+
+    setCountdown(minsLeft) {
+        this._detail.text = _("%dh %02dm").format((minsLeft / 60) | 0, minsLeft % 60);
+    }
+    setTime(prayerTime) {
+        this._detail.text = prayerTime.format(this._timeFormat);
+    }
+
+    setReminder(reminderMins) {
+        this._detail.text = ngettext("in %d minute", "in %d minutes", reminderMins).format(reminderMins);
+    }
+    setArrival() {
+        this._detail.text = _("now");
     }
 }
 export const Indicator = GObject.registerClass(IndicatorClass);

@@ -14,21 +14,21 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             title: _("Calculations"),
             icon_name: "preferences-system-symbolic",
         });
-        calcTab.add(this.#sourceGroup(gSettings));
-        calcTab.add(this.#locationGroup(gSettings));
-        const mawaqitGroup = this.#mawaqitGroup(gSettings);
+        calcTab.add(this.#generalGroup(gSettings));
+        calcTab.add(this.#localGroup(gSettings));
+        const mawaqitGroup = this.#mawaqitGroup(gSettings, window);
         calcTab.add(mawaqitGroup);
-        function syncMawaqitVisibility() {
-            mawaqitGroup.visible = gSettings.get_string("source") === "mawaqit";
-        }
+        const syncMawaqitVisibility = () => {
+            mawaqitGroup.visible = gSettings.get_string("prayer-time-source") === "mawaqit";
+        };
         syncMawaqitVisibility();
-        gSettings.connect("changed::source", () => syncMawaqitVisibility());
+        gSettings.connect("changed::prayer-time-source", syncMawaqitVisibility);
         window.add(calcTab);
 
         // tab 2: display & notifications
         const displayNotificationTab = new Adw.PreferencesPage({
             title: _("Display & Notifications"),
-            icon_name: "system-run-symbolic", // TODO: update icon
+            icon_name: "preferences-desktop-display-symbolic",
         });
         displayNotificationTab.add(this.#displayGroup(gSettings));
         displayNotificationTab.add(this.#notificationGroup(gSettings));
@@ -40,7 +40,8 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         function updateUi() {
             comboRow.block_signal_handler(uiSignalId);
-            const index = mapArray.findIndex((object) => object.id === gSettings.get_string(key));
+            const gSettingValue = gSettings.get_string(key);
+            const index = mapArray.findIndex((object) => object.id === gSettingValue);
             comboRow.set_selected(index !== -1 ? index : 0);
             comboRow.unblock_signal_handler(uiSignalId);
         }
@@ -48,40 +49,78 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         gSettings.connect(`changed::${key}`, updateUi);
     }
+    #createComboRow({ gSettings, key, title, subtitle, entries }) {
+        const row = new Adw.ComboRow({
+            title,
+            subtitle,
+            model: new Gtk.StringList({ strings: entries.map((e) => e.name) }),
+        });
+        this.#bindMapping(gSettings, key, row, entries);
+        return row;
+    }
 
     // calculation tab
 
-    #sourceGroup(gSettings) {
+    #generalGroup(gSettings) {
         const group = new Adw.PreferencesGroup({
-            title: _("Sources"),
+            title: _("General"),
         });
 
-        const sources = [
-            { id: "mawaqit", name: _("Mawaqit") },
-            { id: "auto", name: _("Automatic Location") },
-            { id: "manual", name: _("Manual Location") },
-        ];
-        const sourcesRow = new Adw.ComboRow({
-            title: _("Source"),
-            model: new Gtk.StringList({ strings: sources.map((a) => a.name) }),
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "prayer-time-source",
+                title: _("Source"),
+                subtitle: _("Source used to get the prayer times."),
+                entries: [
+                    { id: "mawaqit", name: _("Mawaqit") },
+                    { id: "local-calculation", name: _("Local calculation") },
+                ],
+            }),
+        );
+
+        const includeSunnahRow = new Adw.SwitchRow({
+            title: _("Include sunnah prayers"),
         });
-        group.add(sourcesRow);
-        this.#bindMapping(gSettings, "source", sourcesRow, sources);
+        group.add(includeSunnahRow);
+        gSettings.bind("include-sunnah", includeSunnahRow, "active", Gio.SettingsBindFlags.DEFAULT);
 
         return group;
     }
-    #locationGroup(gSettings) {
+    #localGroup(gSettings) {
         const group = new Adw.PreferencesGroup({
-            title: _("Location Calculations"),
+            title: _("Local Calculations"),
         });
+
+        const isAutoLocation = new Adw.SwitchRow({
+            title: _("Automatic location"),
+            subtitle: _("Automatically find location. Will default to manual location if geoclue fails."),
+        });
+        group.add(isAutoLocation);
+        gSettings.bind("auto-location", isAutoLocation, "active", Gio.SettingsBindFlags.DEFAULT);
+
+        const locationRefreshRow = this.#createComboRow({
+            gSettings,
+            key: "location-refresh-interval",
+            title: _("Location refresh interval"),
+            subtitle: _("How often to check if you moved more than 5 km from your last automatic location and update prayer times."),
+            entries: [
+                { id: "on-startup", name: _("On startup") },
+                { id: "hourly", name: _("Hourly") },
+                { id: "every-6h", name: _("Every 6 hours") },
+                { id: "daily", name: _("Daily") },
+            ],
+        });
+        group.add(locationRefreshRow);
+        gSettings.bind("auto-location", locationRefreshRow, "sensitive", Gio.SettingsBindFlags.GET);
 
         const customLocationRow = new Adw.ExpanderRow({
             title: _("Custom location"),
             subtitle: _('Used when "manual location" is selected or if Mawaqit and/or auto location fails.'),
         });
-
         const latitude = new Adw.SpinRow({
             title: _("Latitude"),
+            subtitle: _("North-south coordinate."),
             digits: 4,
             adjustment: new Gtk.Adjustment({
                 lower: -90.0,
@@ -92,9 +131,9 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         });
         customLocationRow.add_row(latitude);
         gSettings.bind("latitude", latitude, "value", Gio.SettingsBindFlags.DEFAULT);
-
         const longitude = new Adw.SpinRow({
             title: _("Longitude"),
+            subtitle: _("East-west coordinate."),
             digits: 4,
             adjustment: new Gtk.Adjustment({
                 lower: -180.0,
@@ -105,7 +144,6 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         });
         customLocationRow.add_row(longitude);
         gSettings.bind("longitude", longitude, "value", Gio.SettingsBindFlags.DEFAULT);
-
         group.add(customLocationRow);
 
         const presetMethods = [
@@ -120,12 +158,14 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             { id: "russia", name: _("Spiritual Administration of Muslims of Russia") },
             { id: "custom", name: _("Custom") },
         ];
-        const presetMethodRow = new Adw.ComboRow({
+        const presetMethodRow = this.#createComboRow({
+            gSettings,
+            key: "preset-methods",
             title: _("Preset methods"),
-            model: new Gtk.StringList({ strings: presetMethods.map((a) => a.name) }),
+            subtitle: _("Preset Fajr and Isha angles."),
+            entries: presetMethods,
         });
         group.add(presetMethodRow);
-        this.#bindMapping(gSettings, "preset-methods", presetMethodRow, presetMethods);
         const customMethodExpander = new Adw.ExpanderRow({
             title: _("Custom methods"),
         });
@@ -152,227 +192,122 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         customMethodExpander.add_row(ishaAngle);
         gSettings.bind("isha-angle", ishaAngle, "value", Gio.SettingsBindFlags.DEFAULT);
         group.add(customMethodExpander);
-        function updateExpanderVisibility() {
-            customMethodExpander.visible = presetMethods[presetMethodRow.selected].id === "custom";
-        }
+        const updateExpanderVisibility = () => {
+            customMethodExpander.visible = presetMethods[presetMethodRow.get_selected()].id === "custom";
+        };
         updateExpanderVisibility();
-        presetMethodRow.connect("notify::selected", () => updateExpanderVisibility());
+        presetMethodRow.connect("notify::selected", updateExpanderVisibility);
 
-        const asrMethods = [
-            { id: "standard", name: _("Hanbali, Maliki, Shafi") },
-            { id: "hanafi", name: _("Hanafi") },
-        ];
-        const asrMethodRow = new Adw.ComboRow({
-            title: _("Asr shadow method"),
-            model: new Gtk.StringList({ strings: asrMethods.map((a) => a.name) }),
-        });
-        group.add(asrMethodRow);
-        this.#bindMapping(gSettings, "asr-method", asrMethodRow, asrMethods);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "asr-method",
+                title: _("Asr shadow method"),
+                subtitle: _("Shadow length rule for Asr."),
+                entries: [
+                    { id: "standard", name: _("Hanbali, Maliki, Shafi") },
+                    { id: "hanafi", name: _("Hanafi") },
+                ],
+            }),
+        );
 
-        const highLatAdjustments = [
-            { id: "night-middle", name: _("Middle of night") },
-            { id: "night-seventh", name: _("One seventh of night") },
-            { id: "angle", name: _("Angle based") },
-        ];
-        const highLatAdjustmentRow = new Adw.ComboRow({
-            title: _("High latitude adjustment"),
-            model: new Gtk.StringList({ strings: highLatAdjustments.map((h) => h.name) }),
-        });
-        group.add(highLatAdjustmentRow);
-        this.#bindMapping(gSettings, "high-latitude-adjustment", highLatAdjustmentRow, highLatAdjustments);
-
-        const includeSunnahRow = new Adw.SwitchRow({
-            title: _("Include sunnah prayers"),
-        });
-        group.add(includeSunnahRow);
-        gSettings.bind("include-sunnah", includeSunnahRow, "active", Gio.SettingsBindFlags.DEFAULT);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "high-latitude-adjustment",
+                title: _("High latitude adjustment"),
+                subtitle: _("High-latitude adjustment rule."),
+                entries: [
+                    { id: "night-middle", name: _("Middle of night") },
+                    { id: "night-seventh", name: _("One seventh of night") },
+                    { id: "angle", name: _("Angle based") },
+                ],
+            }),
+        );
 
         return group;
     }
-    #mawaqitGroup(gSettings) {
+    #mawaqitGroup(gSettings, window) {
         const group = new Adw.PreferencesGroup({
             title: _("Mawaqit"),
-            description: _("Prayer data from %s.").format('<a href="https://mawaqit.net/">Mawaqit</a>'),
+            description: _("Prayer data from %s. On failure, falls back to local calculation mode.").format('<a href="https://mawaqit.net/">Mawaqit</a>'),
         });
 
-        const getBaseMosqueTitle = () => gSettings.get_string("mawaqit-slug") || _("No mosque selected");
-        const chosenMosqueRow = new Adw.ActionRow({
-            title: getBaseMosqueTitle(),
-        });
-        const mosqueIcon = new Gtk.Image({
-            icon_name: "mark-location-symbolic", // TODO: use mosque icon
-            pixel_size: 26,
-        });
-        chosenMosqueRow.add_prefix(mosqueIcon);
-        group.add(chosenMosqueRow);
-        const cacheDir = Gio.File.new_for_path(`${GLib.get_user_cache_dir()}/${this.metadata.name}`);
-        const file = cacheDir.get_child("mawaqit-mosque-title.txt");
-        file.load_contents_async(null, (source, result) => {
-            try {
-                const [success, contents] = source.load_contents_finish(result);
-                if (success && contents) chosenMosqueRow.set_title(new TextDecoder().decode(contents));
-            } catch (e) {
-                // title isn't cached, just leave as is
-            }
-        });
-        function updateMosqueTitle(title) {
-            chosenMosqueRow.set_title(title);
+        const savedSlug = gSettings.get_string("mawaqit-slug");
 
-            cacheDir.make_directory_async(Gio.PRIORITY_DEFAULT, null, (source, result) => {
-                try {
-                    source.make_directory_finish(result);
-                } catch (e) {
-                    // if error is anything other than dir already exists then abort
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) {
-                        console.warn(_("Failed to create the extension cache folder: %s").format(e)(e.message));
-                        return;
-                    }
-                }
-                file.replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(title)), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null, (source, result) => {
-                    try {
-                        source.replace_contents_finish(result);
-                    } catch (e) {
-                        console.warn(_("Failed to update the cached Mawaqit mosque label: %s").format(e)(e.message));
-                    }
-                });
-            });
+        const mosqueSlugInput = new Adw.EntryRow({ title: _("Mosque slug"), text: savedSlug, show_apply_button: true });
+
+        mosqueSlugInput.add_suffix(
+            new Gtk.Image({
+                icon_name: "dialog-information-symbolic",
+                tooltip_text: _("The unique identifier from the mosque's URL."),
+            }),
+        );
+
+        const slugStatusIcon = new Gtk.Image({ visible: false });
+        function setStatus(type, tooltip = null) {
+            slugStatusIcon.css_classes = [type];
+            slugStatusIcon.icon_name = type === "success" ? "emblem-ok-symbolic" : "dialog-error-symbolic";
+            slugStatusIcon.tooltip_text = tooltip;
+            slugStatusIcon.visible = true;
         }
-        this._settingsSignalId = gSettings.connect("changed::mawaqit-slug", () => updateMosqueTitle(getBaseMosqueTitle()));
+        if (savedSlug) setStatus("success", _("OK"));
+        mosqueSlugInput.add_prefix(slugStatusIcon);
 
-        function closeSearch() {
-            searchMosquesInput.text = "";
-            clearSearchButton.visible = false;
-            searchMosquesInput.get_root().set_focus(null);
-        }
+        const slugSpinner = new Gtk.Spinner({ visible: false });
+        mosqueSlugInput.add_prefix(slugSpinner);
 
-        const searchMosquesInput = new Adw.EntryRow({
-            title: _("Search for a mosque"),
+        group.add(mosqueSlugInput);
+
+        let httpSession = null;
+        let activeCancellable = null;
+        window.connect("close-request", () => {
+            activeCancellable?.cancel();
+            httpSession?.abort();
         });
-        const clearSearchButton = new Gtk.Button({
-            icon_name: "edit-clear-all-symbolic",
-            valign: Gtk.Align.CENTER,
-            has_frame: false,
-            tooltip_text: _("Clear search"),
-            focus_on_click: false,
+        mosqueSlugInput.connect("notify::text", () => {
+            slugStatusIcon.visible = false;
         });
-        clearSearchButton.visible = false;
-        clearSearchButton.connect("clicked", closeSearch);
-        searchMosquesInput.add_suffix(clearSearchButton);
-        group.add(searchMosquesInput);
-
-        const resultsPopover = new Gtk.Popover({
-            position: Gtk.PositionType.BOTTOM,
-            has_arrow: false,
-            autohide: false, // prevents searchMosquesInput from losing focus
-        });
-        resultsPopover.set_parent(searchMosquesInput);
-        resultsPopover.connect("map", (popover) => popover.set_size_request(popover.get_parent().get_width(), -1));
-        const resultsList = new Gtk.ListBox({
-            selection_mode: Gtk.SelectionMode.NONE,
-            hexpand: true,
-            css_classes: ["menu"],
-        });
-        resultsList.set_can_focus(false);
-        resultsPopover.set_child(resultsList);
-
-        function clearResults() {
-            let child;
-            while ((child = resultsList.get_first_child())) {
-                resultsList.remove(child);
-            }
-        }
-
-        let searchTimeoutId = null;
-        let currentCancellable = null;
-        const soupSession = new Soup.Session();
-        const decoder = new TextDecoder("utf-8");
-        searchMosquesInput.connect("notify::text", () => {
-            if (searchTimeoutId) {
-                GLib.Source.remove(searchTimeoutId);
-                searchTimeoutId = null;
-            }
-
-            if (currentCancellable) currentCancellable.cancel();
-
-            const query = searchMosquesInput.text.trim();
-
-            clearSearchButton.visible = query.length > 0;
-
-            if (query.length <= 5) {
-                resultsPopover.popdown();
-                clearResults();
+        mosqueSlugInput.connect("apply", () => {
+            const slug = mosqueSlugInput.text.trim();
+            if (!slug) {
+                setStatus("error", _("Slug cannot be empty"));
                 return;
             }
 
-            currentCancellable = new Gio.Cancellable();
+            httpSession ??= new Soup.Session({ timeout: 5 });
+            activeCancellable?.cancel();
+            const cancellable = new Gio.Cancellable();
+            activeCancellable = cancellable;
 
-            searchTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
-                const message = Soup.Message.new("GET", `https://mawaqit.net/api/2.0/mosque/search?word=${encodeURIComponent(query)}&fields=slug,label,localisation,name,times`);
+            slugStatusIcon.visible = false;
+            mosqueSlugInput.sensitive = false;
+            slugSpinner.start();
+            slugSpinner.visible = true;
 
-                soupSession.send_and_read_async(message, GLib.PRIORITY_DEFAULT, currentCancellable, (session, result) => {
-                    clearResults();
-                    try {
-                        const bytes = session.send_and_read_finish(result);
+            const message = Soup.Message.new("HEAD", "https://mawaqit.net/en/" + encodeURIComponent(slug));
+            httpSession.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
+                try {
+                    session.send_and_read_finish(result);
+                    if (cancellable.is_cancelled()) return;
 
-                        if (message.status_code !== Soup.Status.OK) {
-                            throw new Error(_("Network transport error: %s.").format(message.status_code));
-                        }
-                        if (!bytes) {
-                            throw new Error(_("No data received from server."));
-                        }
+                    const statusCode = message.status_code;
+                    if (statusCode !== Soup.Status.OK) throw new Error(_("Server returned HTTP %d").format(statusCode));
 
-                        const data = JSON.parse(decoder.decode(bytes.toArray()));
-
-                        if (!Array.isArray(data)) {
-                            throw new Error(_("Invalid data format received: expected an array."));
-                        }
-
-                        if (data.length === 0) {
-                            const row = new Adw.ActionRow({
-                                title: _("No results found."),
-                                activatable: false,
-                            });
-                            resultsList.append(row);
-                        } else {
-                            const limit = Math.min(data.length, 9);
-                            for (let i = 0; i < limit; i++) {
-                                const mosqueTitle = data[i].label || data[i].name;
-                                const mosqueLocale = data[i].localisation || data[i].slug;
-                                const row = new Adw.ActionRow({
-                                    title: mosqueTitle,
-                                    subtitle: mosqueLocale,
-                                    activatable: true,
-                                });
-                                row.connect("activated", () => {
-                                    gSettings.set_string("mawaqit-slug", data[i].slug);
-                                    updateMosqueTitle(mosqueTitle);
-                                    closeSearch();
-                                });
-                                resultsList.append(row);
-                            }
-                        }
-                    } catch (e) {
-                        if (e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
-
-                        const row = new Adw.ActionRow({
-                            title: `${_("Error:")} ${e.message || e}`,
-                            activatable: false,
-                        });
-                        resultsList.append(row);
+                    setStatus("success", _("OK"));
+                    gSettings.set_string("mawaqit-slug", slug);
+                } catch (e) {
+                    if (cancellable.is_cancelled() || e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+                    setStatus("error", _("Failed: %s").format(e.message));
+                } finally {
+                    if (!cancellable.is_cancelled()) {
+                        slugSpinner.visible = false;
+                        slugSpinner.stop();
+                        mosqueSlugInput.sensitive = true;
                     }
-                    resultsPopover.popup();
-                });
-                searchTimeoutId = null;
-                return GLib.SOURCE_REMOVE;
+                }
             });
         });
-
-        const fallbackAutoLocationRow = new Adw.SwitchRow({
-            title: _("Fallback to automatic location"),
-            subtitle: _("If Mawaqit fails, fall back to automatic location. Will always fall back to manual location if automatic location is disabled or unavailable."),
-        });
-        group.add(fallbackAutoLocationRow);
-        gSettings.bind("fallback-auto-location", fallbackAutoLocationRow, "active", Gio.SettingsBindFlags.DEFAULT);
 
         return group;
     }
@@ -384,17 +319,61 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             title: _("Display"),
         });
 
-        const displayModes = [
-            { id: "countdown", name: _("Countdown") },
-            { id: "time", name: _("Time") },
-        ];
-        const displayModeRow = new Adw.ComboRow({
-            title: _("Display mode"),
-            subtitle: _("Show next prayer countdown or time in the status area."),
-            model: new Gtk.StringList({ strings: displayModes.map((m) => m.name) }),
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "display-mode",
+                title: _("Display mode"),
+                subtitle: _("Show a live countdown or a static time."),
+                entries: [
+                    { id: "countdown", name: _("Countdown") },
+                    { id: "time", name: _("Time") },
+                ],
+            }),
+        );
+
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "indicator-style",
+                title: _("Indicator style"),
+                subtitle: _("Show the prayer name, icon, or both in the indicator."),
+                entries: [
+                    { id: "name", name: _("Name") },
+                    { id: "icon", name: _("Icon") },
+                    { id: "both", name: _("Icon & name") },
+                ],
+            }),
+        );
+
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "indicator-alignment",
+                title: _("Indicator alignment"),
+                subtitle: _("Where the indicator appears on the GNOME bar."),
+                entries: [
+                    { id: "left", name: _("Left") },
+                    { id: "center", name: _("Center") },
+                    { id: "right", name: _("Right") },
+                ],
+            }),
+        );
+
+        const indicatorOrderRow = new Adw.SpinRow({
+            title: _("Indicator order"),
+            subtitle: _("Order inside the panel section, from leftmost (0) to rightmost (10)."),
+            adjustment: new Gtk.Adjustment({ lower: 0, upper: 10, step_increment: 1 }),
         });
-        group.add(displayModeRow);
-        this.#bindMapping(gSettings, "display-mode", displayModeRow, displayModes);
+        group.add(indicatorOrderRow);
+        gSettings.bind("indicator-order", indicatorOrderRow, "value", Gio.SettingsBindFlags.DEFAULT);
+
+        const useSymbolicIconsRow = new Adw.SwitchRow({
+            title: _("Use symbolic icons"),
+            subtitle: _("Use monochrome icons instead of full-color icons."),
+        });
+        group.add(useSymbolicIconsRow);
+        gSettings.bind("use-symbolic-icons", useSymbolicIconsRow, "active", Gio.SettingsBindFlags.DEFAULT);
 
         return group;
     }
@@ -405,6 +384,7 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         const notifyPrayerRow = new Adw.SwitchRow({
             title: _("Send notifications"),
+            subtitle: _("Send a notification for reminders and prayers."),
         });
         group.add(notifyPrayerRow);
         gSettings.bind("notify-prayer", notifyPrayerRow, "active", Gio.SettingsBindFlags.DEFAULT);
