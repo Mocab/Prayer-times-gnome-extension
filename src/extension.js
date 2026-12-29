@@ -4,26 +4,54 @@ import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { Extension, gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
 import { Settings } from "./utils/settings.js";
 import { Menu, Indicator } from "./ui.js";
+import { NotificationManager } from "./notification-manager.js";
 import { ScheduleManager } from "./services/schedule-manager.js";
 
 export default class PrayerTime extends Extension {
     enable() {
         this._soundFile = null;
         this._timeoutId = null;
-        this._startTimer = null;
+        const metadataVersion = this.metadata.version;
+        const metadataName = this.metadata.name;
 
-        this._settings = new Settings(this.getSettings(), this.metadata);
+        this._settings = new Settings(this.getSettings());
 
-        this._indicator = new Indicator(this.metadata.name);
+        this._notifier = new NotificationManager(metadataName, this._settings);
+
+        this._indicator = new Indicator(metadataName);
         this._menu = new Menu(this._indicator, this._settings, this.path);
         this._indicator.setMenu(this._menu);
         Main.panel.addToStatusArea(this.uuid, this._indicator, 1, "center");
 
         this._scheduleManager = new ScheduleManager(this._settings, this.metadata.name, this.reInit.bind(this));
-        this._displayModeSignal = this._settings.connect("changed::display-mode", this.reInit.bind(this), true); // TODO: refresh ui only
-        this._reminderSignal = this._settings.connect("changed::reminder", this.reInit.bind(this)); // TODO: only refresh timeout
         this._init();
 
+        if (this._settings.migrateSettings(metadataVersion)) {
+            this._notifier.notifyAlert(_("%s Updated").format(metadataName), _("Extension has been updated to v%d.").format(metadataVersion), [
+                {
+                    title: _("Review Changes"),
+                    callback: () => {
+                        Gio.AppInfo.launch_default_for_uri(this.metadata.url + "/releases/tag/v" + metadataVersion, null);
+                    },
+                },
+            ]);
+        }
+
+        this._settings.connectGSettingSignal("changed", (_settings, key) => {
+            switch (key) {
+                case "version-cache":
+                case "notify-prayer":
+                case "sound-player":
+                    return;
+                case "display-mode":
+                case "reminder":
+                    if (this._scheduleManager?.schedule) this._scheduleNextEvent();
+                    return;
+                default:
+                    this.reInit();
+            }
+        });
+        this._settings.connectDesktopSignal("changed::clock-format", () => this.reInit());
         // update extension on system wake
         this._wakeSignalId = Gio.DBus.system.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep", "/org/freedesktop/login1", null, Gio.DBusSignalFlags.NONE, (_connection, _sender, _path, _interface, _signal, params) => {
             if (!params.get_child_value(0).get_boolean()) this.reInit();
@@ -135,18 +163,7 @@ export default class PrayerTime extends Extension {
             Gio.DBus.system.signal_unsubscribe(this._wakeSignalId);
             this._wakeSignalId = null;
         }
-
-        if (this._settings) {
-            if (this._displayModeSignal) {
-                this._settings.disconnect(this._displayModeSignal, true);
-                this._displayModeSignal = null;
-            }
-            if (this._reminderSignal) {
-                this._settings.disconnect(this._reminderSignal);
-                this._reminderSignal = null;
-            }
-            this._settings = null;
-        }
+        this._settings?.destroy();
 
         if (this._scheduleManager) {
             this._scheduleManager.destroy();
@@ -163,5 +180,8 @@ export default class PrayerTime extends Extension {
         }
 
         this._soundFile = null;
+
+
+        this._settings = null;
     }
 }

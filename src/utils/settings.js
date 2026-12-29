@@ -1,29 +1,33 @@
 import Gio from "gi://Gio";
-import * as MessageTray from "resource:///org/gnome/shell/ui/messageTray.js";
-import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
 
 export class Settings {
     #gSettings = null;
     #desktopSettings = null;
+    #gSettingsSignal = null;
+    #desktopSignal = null;
 
     static {
         const settingsSchema = [
-            { prop: "source", key: "source", type: "s" },
-            { prop: "prayerTimeSource", key: "prayer-time-source", type: "s" },
-            { prop: "isAutoLocation", key: "auto-location", type: "b" },
-            { prop: "latitude", key: "latitude", type: "d" },
-            { prop: "longitude", key: "longitude", type: "d" },
-            { prop: "presetMethod", key: "preset-methods", type: "s" },
-            { prop: "fajrAngle", key: "fajr-angle", type: "d" },
-            { prop: "ishaAngle", key: "isha-angle", type: "d" },
-            { prop: "asrMethod", key: "asr-method", type: "s" },
-            { prop: "highLatAdjustment", key: "high-latitude-adjustment", type: "s" },
-            { prop: "isIncludeSunnah", key: "include-sunnah", type: "b" },
-            { prop: "mawaqitSlug", key: "mawaqit-slug", type: "s" },
-            { prop: "displayMode", key: "display-mode", type: "s" },
-            { prop: "isNotify", key: "notify-prayer", type: "b" },
-            { prop: "isSound", key: "sound-player", type: "b" },
-            { prop: "reminder", key: "reminder", type: "i" },
+            ["prayerTimeSource", "prayer-time-source", "s"],
+            ["isIncludeSunnah", "include-sunnah", "b"],
+            ["isAutoLocation", "auto-location", "b"],
+            ["locationRefreshInterval", "location-refresh-interval", "s"],
+            ["latitude", "latitude", "d"],
+            ["longitude", "longitude", "d"],
+            ["presetMethod", "preset-methods", "s"],
+            ["fajrAngle", "fajr-angle", "d"],
+            ["ishaAngle", "isha-angle", "d"],
+            ["asrMethod", "asr-method", "s"],
+            ["highLatAdjustment", "high-latitude-adjustment", "s"],
+            ["mawaqitSlug", "mawaqit-slug", "s"],
+            ["displayMode", "display-mode", "s"],
+            ["indicatorStyle", "indicator-style", "s"],
+            ["indicatorAlignment", "indicator-alignment", "s"],
+            ["indicatorOrder", "indicator-order", "i"],
+            ["useSymbolicIcons", "use-symbolic-icons", "b"],
+            ["isNotify", "notify-prayer", "b"],
+            ["isSound", "sound-player", "b"],
+            ["reminder", "reminder", "i"],
         ];
         const getters = {
             s: "get_string",
@@ -31,10 +35,12 @@ export class Settings {
             d: "get_double",
             b: "get_boolean",
         };
-        for (const setting of settingsSchema) {
-            Object.defineProperty(this.prototype, setting.prop, {
+
+        for (const [prop, key, type] of settingsSchema) {
+            const method = getters[type];
+            Object.defineProperty(this.prototype, prop, {
                 get() {
-                    return this.#gSettings[getters[setting.type]](setting.key);
+                    return this.#gSettings[method](key);
                 },
                 enumerable: true,
                 configurable: false,
@@ -50,67 +56,56 @@ export class Settings {
         });
     }
 
-    constructor(gSettings, metadata) {
+    constructor(gSettings) {
         this.#gSettings = gSettings;
         this.#desktopSettings = Gio.Settings.new("org.gnome.desktop.interface");
-        const schemaVersion = gSettings.get_int("version-cache");
+    }
 
-        // setting migration
-        if (schemaVersion >= 16 && schemaVersion <= 19) {
-            switch (this.source) {
+    migrateSettings(metadataVersion) {
+        const previousVersion = this.#gSettings.get_int("version-cache");
+        if (previousVersion >= metadataVersion) return false;
+
+        if (previousVersion >= 16 && previousVersion <= 19) {
+            switch (this.#gSettings.get_string("source")) {
                 case "mawaqit":
-                    gSettings.set_string("prayer-time-source", "mawaqit");
-                    gSettings.set_boolean("auto-location", gSettings.get_boolean("fallback-auto-location"));
+                    this.#gSettings.set_string("prayer-time-source", "mawaqit");
+                    this.#gSettings.set_boolean("auto-location", this.#gSettings.get_boolean("fallback-auto-location"));
                     break;
                 case "auto":
-                    gSettings.set_string("prayer-time-source", "local-calculation");
-                    gSettings.set_boolean("auto-location", true);
+                    this.#gSettings.set_string("prayer-time-source", "local-calculation");
+                    this.#gSettings.set_boolean("auto-location", true);
                     break;
                 case "manual":
-                    gSettings.set_string("prayer-time-source", "local-calculation");
-                    gSettings.set_boolean("auto-location", false);
+                    this.#gSettings.set_string("prayer-time-source", "local-calculation");
+                    this.#gSettings.set_boolean("auto-location", false);
                     break;
             }
         }
 
-        if (schemaVersion < metadata.version) {
-            const systemSource = MessageTray.getSystemSource();
-            const repoUrl = `https://github.com/Mocab/Prayer-times-gnome-extension/releases/tag/v${metadata.version}`;
-
-            const notification = new MessageTray.Notification({
-                source: systemSource,
-                title: _("%s Updated").format(metadata.name),
-                body: _("Extension has been updated to v%d. Please review any potential breaking changes.").format(metadata.version),
-                urgency: MessageTray.Urgency.HIGH,
-            });
-
-            notification.addAction(_("Review Changes"), () => {
-                Gio.AppInfo.launch_default_for_uri(repoUrl, null);
-                this.#gSettings.set_int("version-cache", metadata.version);
-            });
-            notification.addAction(_("Dismiss"), () => {
-                notification.destroy();
-                this.#gSettings.set_int("version-cache", metadata.version);
-            });
-
-            notification.connect("destroy", (_notification, reason) => {
-                if (reason === MessageTray.NotificationDestroyedReason.DISMISSED) this.#gSettings.set_int("version-cache", metadata.version);
-            });
-
-            systemSource.addNotification(notification);
-        }
+        this.#gSettings.set_int("version-cache", metadataVersion);
+        return previousVersion > 0;
     }
 
-    connect(signal, callback, isDesktopSetting = false) {
-        if (isDesktopSetting) return this.#desktopSettings.connect(signal, callback);
-        return this.#gSettings.connect(signal, callback);
+    connectGSettingSignal(signal, callback) {
+        if (this.#gSettingsSignal) this.#gSettings.disconnect(this.#gSettingsSignal);
+        this.#gSettingsSignal = this.#gSettings.connect(signal, callback);
     }
 
-    disconnect(id, isDesktopSetting = false) {
-        if (isDesktopSetting) {
-            this.#desktopSettings.disconnect(id);
-            return;
+    connectDesktopSignal(signal, callback) {
+        if (this.#desktopSignal) this.#desktopSettings.disconnect(this.#desktopSignal);
+        this.#desktopSignal = this.#desktopSettings.connect(signal, callback);
+    }
+
+    destroy() {
+        if (this.#gSettingsSignal) {
+            this.#gSettings.disconnect(this.#gSettingsSignal);
+            this.#gSettingsSignal = null;
         }
-        this.#gSettings.disconnect(id);
+        this.#gSettings = null;
+        if (this.#desktopSignal) {
+            this.#desktopSettings.disconnect(this.#desktopSignal);
+            this.#desktopSignal = null;
+        }
+        this.#desktopSettings = null;
     }
 }
