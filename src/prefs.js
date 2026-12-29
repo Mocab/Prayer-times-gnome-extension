@@ -14,8 +14,8 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             title: _("Calculations"),
             icon_name: "preferences-system-symbolic",
         });
-        calcTab.add(this.#sourceGroup(gSettings));
-        calcTab.add(this.#locationGroup(gSettings));
+        calcTab.add(this.#generalGroup(gSettings));
+        calcTab.add(this.#localGroup(gSettings));
         const mawaqitGroup = this.#mawaqitGroup(gSettings);
         calcTab.add(mawaqitGroup);
         function syncMawaqitVisibility() {
@@ -40,7 +40,8 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         function updateUi() {
             comboRow.block_signal_handler(uiSignalId);
-            const index = mapArray.findIndex((object) => object.id === gSettings.get_string(key));
+            const gSettingValue = gSettings.get_string(key);
+            const index = mapArray.findIndex((object) => object.id === gSettingValue);
             comboRow.set_selected(index !== -1 ? index : 0);
             comboRow.unblock_signal_handler(uiSignalId);
         }
@@ -60,9 +61,9 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
     // calculation tab
 
-    #sourceGroup(gSettings) {
+    #generalGroup(gSettings) {
         const group = new Adw.PreferencesGroup({
-            title: _("Sources"),
+            title: _("General"),
         });
 
         group.add(
@@ -78,11 +79,17 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             }),
         );
 
+        const includeSunnahRow = new Adw.SwitchRow({
+            title: _("Include sunnah prayers"),
+        });
+        group.add(includeSunnahRow);
+        gSettings.bind("include-sunnah", includeSunnahRow, "active", Gio.SettingsBindFlags.DEFAULT);
+
         return group;
     }
-    #locationGroup(gSettings) {
+    #localGroup(gSettings) {
         const group = new Adw.PreferencesGroup({
-            title: _("Location Calculations"),
+            title: _("Local Calculations"),
         });
 
         const isAutoLocation = new Adw.SwitchRow({
@@ -98,6 +105,7 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         });
         const latitude = new Adw.SpinRow({
             title: _("Latitude"),
+            subtitle: _("North-south coordinate."),
             digits: 4,
             adjustment: new Gtk.Adjustment({
                 lower: -90.0,
@@ -110,6 +118,7 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         gSettings.bind("latitude", latitude, "value", Gio.SettingsBindFlags.DEFAULT);
         const longitude = new Adw.SpinRow({
             title: _("Longitude"),
+            subtitle: _("East-west coordinate."),
             digits: 4,
             adjustment: new Gtk.Adjustment({
                 lower: -180.0,
@@ -168,11 +177,11 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         customMethodExpander.add_row(ishaAngle);
         gSettings.bind("isha-angle", ishaAngle, "value", Gio.SettingsBindFlags.DEFAULT);
         group.add(customMethodExpander);
-        function updateExpanderVisibility() {
-            customMethodExpander.visible = presetMethods[presetMethodRow.selected].id === "custom";
-        }
+        const updateExpanderVisibility = () => {
+            customMethodExpander.visible = presetMethods[presetMethodRow.get_selected()].id === "custom";
+        };
         updateExpanderVisibility();
-        presetMethodRow.connect("notify::selected", () => updateExpanderVisibility());
+        presetMethodRow.connect("notify::selected", updateExpanderVisibility);
 
         group.add(
             this.#createComboRow({
@@ -200,12 +209,6 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
                 ],
             }),
         );
-
-        const includeSunnahRow = new Adw.SwitchRow({
-            title: _("Include sunnah prayers"),
-        });
-        group.add(includeSunnahRow);
-        gSettings.bind("include-sunnah", includeSunnahRow, "active", Gio.SettingsBindFlags.DEFAULT);
 
         return group;
     }
