@@ -12,8 +12,8 @@ export class MawaqitClient {
     #cache;
     #timezone;
 
-    static async create(settings, extensionName, cancellable = null) {
-        const trimmedSlug = settings.mawaqitSlug.trim();
+    static async create(slug, schemaId, cancellable = null) {
+        const trimmedSlug = slug.trim();
         if (!trimmedSlug) throw new Error(_("Empty Mawaqit mosque slug"));
 
         const client = new MawaqitClient();
