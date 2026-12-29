@@ -2,10 +2,10 @@ import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { Extension, gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
-import { Settings } from "./utils/settings.js";
+import { Settings } from "./settings.js";
 import { Menu, Indicator } from "./ui.js";
 import { NotificationManager } from "./notification-manager.js";
-import { ScheduleManager } from "./services/schedule-manager.js";
+import { ScheduleManager } from "./schedule-manager.js";
 
 export default class PrayerTime extends Extension {
     enable() {
@@ -71,7 +71,7 @@ export default class PrayerTime extends Extension {
         this._settings.connectDesktopSignal("changed::clock-format", () => this.reInit());
         // update extension on system wake
         this._wakeSignalId = Gio.DBus.system.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep", "/org/freedesktop/login1", null, Gio.DBusSignalFlags.NONE, (_connection, _sender, _path, _interface, _signal, params) => {
-            if (!params.get_child_value(0).get_boolean()) this.reInit();
+            if (!params.get_child_value(0).get_boolean()) this.refreshSchedule();
         });
     }
 
