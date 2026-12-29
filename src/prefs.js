@@ -48,6 +48,15 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         gSettings.connect(`changed::${key}`, updateUi);
     }
+    #createComboRow({ gSettings, key, title, subtitle, entries }) {
+        const row = new Adw.ComboRow({
+            title,
+            subtitle,
+            model: new Gtk.StringList({ strings: entries.map((e) => e.name) }),
+        });
+        this.#bindMapping(gSettings, key, row, entries);
+        return row;
+    }
 
     // calculation tab
 
@@ -56,16 +65,18 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             title: _("Sources"),
         });
 
-        const sources = [
-            { id: "mawaqit", name: _("Mawaqit") },
-            { id: "local-calculation", name: _("Local calculation") },
-        ];
-        const sourcesRow = new Adw.ComboRow({
-            title: _("Source"),
-            model: new Gtk.StringList({ strings: sources.map((a) => a.name) }),
-        });
-        group.add(sourcesRow);
-        this.#bindMapping(gSettings, "prayer-time-source", sourcesRow, sources);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "prayer-time-source",
+                title: _("Source"),
+                subtitle: _("Source used to get the prayer times."),
+                entries: [
+                    { id: "mawaqit", name: _("Mawaqit") },
+                    { id: "local-calculation", name: _("Local calculation") },
+                ],
+            }),
+        );
 
         return group;
     }
@@ -123,12 +134,14 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             { id: "russia", name: _("Spiritual Administration of Muslims of Russia") },
             { id: "custom", name: _("Custom") },
         ];
-        const presetMethodRow = new Adw.ComboRow({
+        const presetMethodRow = this.#createComboRow({
+            gSettings,
+            key: "preset-methods",
             title: _("Preset methods"),
-            model: new Gtk.StringList({ strings: presetMethods.map((a) => a.name) }),
+            subtitle: _("Preset Fajr and Isha angles."),
+            entries: presetMethods,
         });
         group.add(presetMethodRow);
-        this.#bindMapping(gSettings, "preset-methods", presetMethodRow, presetMethods);
         const customMethodExpander = new Adw.ExpanderRow({
             title: _("Custom methods"),
         });
@@ -161,28 +174,32 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         updateExpanderVisibility();
         presetMethodRow.connect("notify::selected", () => updateExpanderVisibility());
 
-        const asrMethods = [
-            { id: "standard", name: _("Hanbali, Maliki, Shafi") },
-            { id: "hanafi", name: _("Hanafi") },
-        ];
-        const asrMethodRow = new Adw.ComboRow({
-            title: _("Asr shadow method"),
-            model: new Gtk.StringList({ strings: asrMethods.map((a) => a.name) }),
-        });
-        group.add(asrMethodRow);
-        this.#bindMapping(gSettings, "asr-method", asrMethodRow, asrMethods);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "asr-method",
+                title: _("Asr shadow method"),
+                subtitle: _("Shadow length rule for Asr."),
+                entries: [
+                    { id: "standard", name: _("Hanbali, Maliki, Shafi") },
+                    { id: "hanafi", name: _("Hanafi") },
+                ],
+            }),
+        );
 
-        const highLatAdjustments = [
-            { id: "night-middle", name: _("Middle of night") },
-            { id: "night-seventh", name: _("One seventh of night") },
-            { id: "angle", name: _("Angle based") },
-        ];
-        const highLatAdjustmentRow = new Adw.ComboRow({
-            title: _("High latitude adjustment"),
-            model: new Gtk.StringList({ strings: highLatAdjustments.map((h) => h.name) }),
-        });
-        group.add(highLatAdjustmentRow);
-        this.#bindMapping(gSettings, "high-latitude-adjustment", highLatAdjustmentRow, highLatAdjustments);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "high-latitude-adjustment",
+                title: _("High latitude adjustment"),
+                subtitle: _("High-latitude adjustment rule."),
+                entries: [
+                    { id: "night-middle", name: _("Middle of night") },
+                    { id: "night-seventh", name: _("One seventh of night") },
+                    { id: "angle", name: _("Angle based") },
+                ],
+            }),
+        );
 
         const includeSunnahRow = new Adw.SwitchRow({
             title: _("Include sunnah prayers"),
@@ -441,17 +458,18 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
             title: _("Display"),
         });
 
-        const displayModes = [
-            { id: "countdown", name: _("Countdown") },
-            { id: "time", name: _("Time") },
-        ];
-        const displayModeRow = new Adw.ComboRow({
-            title: _("Display mode"),
-            subtitle: _("Show next prayer countdown or time in the status area."),
-            model: new Gtk.StringList({ strings: displayModes.map((m) => m.name) }),
-        });
-        group.add(displayModeRow);
-        this.#bindMapping(gSettings, "display-mode", displayModeRow, displayModes);
+        group.add(
+            this.#createComboRow({
+                gSettings,
+                key: "display-mode",
+                title: _("Display mode"),
+                subtitle: _("Show a live countdown or a static time."),
+                entries: [
+                    { id: "countdown", name: _("Countdown") },
+                    { id: "time", name: _("Time") },
+                ],
+            }),
+        );
 
         return group;
     }
