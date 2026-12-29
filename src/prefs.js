@@ -16,13 +16,13 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
         });
         calcTab.add(this.#generalGroup(gSettings));
         calcTab.add(this.#localGroup(gSettings));
-        const mawaqitGroup = this.#mawaqitGroup(gSettings);
+        const mawaqitGroup = this.#mawaqitGroup(gSettings, window);
         calcTab.add(mawaqitGroup);
-        function syncMawaqitVisibility() {
-            mawaqitGroup.visible = gSettings.get_string("source") === "mawaqit";
-        }
+        const syncMawaqitVisibility = () => {
+            mawaqitGroup.visible = gSettings.get_string("prayer-time-source") === "mawaqit";
+        };
         syncMawaqitVisibility();
-        gSettings.connect("changed::source", () => syncMawaqitVisibility());
+        gSettings.connect("changed::prayer-time-source", syncMawaqitVisibility);
         window.add(calcTab);
 
         // tab 2: display & notifications
@@ -212,36 +212,47 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
 
         return group;
     }
-    #mawaqitGroup(gSettings) {
+    #mawaqitGroup(gSettings, window) {
         const group = new Adw.PreferencesGroup({
             title: _("Mawaqit"),
             description: _("Prayer data from %s. On failure, falls back to local calculation mode.").format('<a href="https://mawaqit.net/">Mawaqit</a>'),
         });
 
-        const mosqueSlugInput = new Adw.EntryRow({
-            title: _("Mosque slug"),
-            show_apply_button: true,
-        });
-        const slugInfoIcon = new Gtk.Image({
-            icon_name: "dialog-information-symbolic",
-            tooltip_text: _("The unique identifier from the mosque's URL"),
-        });
-        mosqueSlugInput.add_suffix(slugInfoIcon);
+        const savedSlug = gSettings.get_string("mawaqit-slug");
+
+        const mosqueSlugInput = new Adw.EntryRow({ title: _("Mosque slug"), text: savedSlug, show_apply_button: true });
+
+        mosqueSlugInput.add_suffix(
+            new Gtk.Image({
+                icon_name: "dialog-information-symbolic",
+                tooltip_text: _("The unique identifier from the mosque's URL."),
+            }),
+        );
+
         const slugStatusIcon = new Gtk.Image({ visible: false });
         function setStatus(type, tooltip = null) {
-            slugStatusIcon.remove_css_class("success");
-            slugStatusIcon.remove_css_class("error");
-            slugStatusIcon.add_css_class(type);
+            slugStatusIcon.css_classes = [type];
             slugStatusIcon.icon_name = type === "success" ? "emblem-ok-symbolic" : "dialog-error-symbolic";
             slugStatusIcon.tooltip_text = tooltip;
             slugStatusIcon.visible = true;
         }
-        setStatus("success");
+        if (savedSlug) setStatus("success", _("OK"));
         mosqueSlugInput.add_prefix(slugStatusIcon);
+
         const slugSpinner = new Gtk.Spinner({ visible: false });
         mosqueSlugInput.add_prefix(slugSpinner);
+
         group.add(mosqueSlugInput);
-        const httpSession = new Soup.Session({ timeout: 5 });
+
+        let httpSession = null;
+        let activeCancellable = null;
+        window.connect("close-request", () => {
+            activeCancellable?.cancel();
+            httpSession?.abort();
+        });
+        mosqueSlugInput.connect("notify::text", () => {
+            slugStatusIcon.visible = false;
+        });
         mosqueSlugInput.connect("apply", () => {
             const slug = mosqueSlugInput.text.trim();
             if (!slug) {
@@ -249,15 +260,21 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
                 return;
             }
 
+            httpSession ??= new Soup.Session({ timeout: 5 });
+            activeCancellable?.cancel();
+            const cancellable = new Gio.Cancellable();
+            activeCancellable = cancellable;
+
             slugStatusIcon.visible = false;
             mosqueSlugInput.sensitive = false;
             slugSpinner.start();
             slugSpinner.visible = true;
 
             const message = Soup.Message.new("HEAD", "https://mawaqit.net/en/" + encodeURIComponent(slug));
-            httpSession.send_and_read_async(message, GLib.PRIORITY_DEFAULT, null, (session, result) => {
+            httpSession.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
                 try {
                     session.send_and_read_finish(result);
+                    if (cancellable.is_cancelled()) return;
 
                     const statusCode = message.status_code;
                     if (statusCode !== Soup.Status.OK) throw new Error(_("Server returned HTTP %d").format(statusCode));
@@ -265,191 +282,17 @@ export default class PrayerTimePreferences extends ExtensionPreferences {
                     setStatus("success", _("OK"));
                     gSettings.set_string("mawaqit-slug", slug);
                 } catch (e) {
-                    setStatus("error", _("Failed: %s".format(e.message)));
+                    if (cancellable.is_cancelled() || e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+                    setStatus("error", _("Failed: %s").format(e.message));
                 } finally {
-                    slugSpinner.visible = false;
-                    slugSpinner.stop();
-                    slugStatusIcon.visible = true;
-                    mosqueSlugInput.sensitive = true;
-                }
-            });
-        });
-
-        /*
-        // MAWAQIT API DOES NOT WORK, keep until further notice
-
-        const getBaseMosqueTitle = () => gSettings.get_string("mawaqit-slug") || _("No mosque selected");
-        const chosenMosqueRow = new Adw.ActionRow({
-            title: getBaseMosqueTitle(),
-        });
-        const mosqueIcon = new Gtk.Image({
-            icon_name: "mark-location-symbolic", // TODO: use mosque icon
-            pixel_size: 26,
-        });
-        chosenMosqueRow.add_prefix(mosqueIcon);
-        group.add(chosenMosqueRow);
-        const cacheDir = Gio.File.new_for_path(`${GLib.get_user_cache_dir()}/${this.metadata.name}`);
-        const file = cacheDir.get_child("mawaqit-mosque-title.txt");
-        file.load_contents_async(null, (source, result) => {
-            try {
-                const [success, contents] = source.load_contents_finish(result);
-                if (success && contents) chosenMosqueRow.set_title(new TextDecoder().decode(contents));
-            } catch (e) {
-                // title isn't cached, just leave as is
-            }
-        });
-        function updateMosqueTitle(title) {
-            chosenMosqueRow.set_title(title);
-
-            cacheDir.make_directory_async(Gio.PRIORITY_DEFAULT, null, (source, result) => {
-                try {
-                    source.make_directory_finish(result);
-                } catch (e) {
-                    // if error is anything other than dir already exists then abort
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) {
-                        console.warn(_("Failed to create the extension cache folder: %s").format(e)(e.message));
-                        return;
+                    if (!cancellable.is_cancelled()) {
+                        slugSpinner.visible = false;
+                        slugSpinner.stop();
+                        mosqueSlugInput.sensitive = true;
                     }
                 }
-                file.replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(title)), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null, (source, result) => {
-                    try {
-                        source.replace_contents_finish(result);
-                    } catch (e) {
-                        console.warn(_("Failed to update the cached Mawaqit mosque label: %s").format(e)(e.message));
-                    }
-                });
-            });
-        }
-        this._settingsSignalId = gSettings.connect("changed::mawaqit-slug", () => updateMosqueTitle(getBaseMosqueTitle()));
-
-        function closeSearch() {
-            searchMosquesInput.text = "";
-            clearSearchButton.visible = false;
-            searchMosquesInput.get_root().set_focus(null);
-        }
-
-        const searchMosquesInput = new Adw.EntryRow({
-            title: _("Search for a mosque"),
-        });
-        const clearSearchButton = new Gtk.Button({
-            icon_name: "edit-clear-all-symbolic",
-            valign: Gtk.Align.CENTER,
-            has_frame: false,
-            tooltip_text: _("Clear search"),
-            focus_on_click: false,
-        });
-        clearSearchButton.visible = false;
-        clearSearchButton.connect("clicked", closeSearch);
-        searchMosquesInput.add_suffix(clearSearchButton);
-        group.add(searchMosquesInput);
-
-        const resultsPopover = new Gtk.Popover({
-            position: Gtk.PositionType.BOTTOM,
-            has_arrow: false,
-            autohide: false, // prevents searchMosquesInput from losing focus
-        });
-        resultsPopover.set_parent(searchMosquesInput);
-        resultsPopover.connect("map", (popover) => popover.set_size_request(popover.get_parent().get_width(), -1));
-        const resultsList = new Gtk.ListBox({
-            selection_mode: Gtk.SelectionMode.NONE,
-            hexpand: true,
-            css_classes: ["menu"],
-        });
-        resultsList.set_can_focus(false);
-        resultsPopover.set_child(resultsList);
-
-        function clearResults() {
-            let child;
-            while ((child = resultsList.get_first_child())) {
-                resultsList.remove(child);
-            }
-        }
-
-        let searchTimeoutId = null;
-        let currentCancellable = null;
-        const soupSession = new Soup.Session();
-        const decoder = new TextDecoder("utf-8");
-        searchMosquesInput.connect("notify::text", () => {
-            if (searchTimeoutId) {
-                GLib.Source.remove(searchTimeoutId);
-                searchTimeoutId = null;
-            }
-
-            if (currentCancellable) currentCancellable.cancel();
-
-            const query = searchMosquesInput.text.trim();
-
-            clearSearchButton.visible = query.length > 0;
-
-            if (query.length <= 5) {
-                resultsPopover.popdown();
-                clearResults();
-                return;
-            }
-
-            currentCancellable = new Gio.Cancellable();
-
-            searchTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
-                const message = Soup.Message.new("GET", `https://mawaqit.net/api/2.0/mosque/search?word=${encodeURIComponent(query)}&fields=slug,label,localisation,name,times`);
-
-                soupSession.send_and_read_async(message, GLib.PRIORITY_DEFAULT, currentCancellable, (session, result) => {
-                    clearResults();
-                    try {
-                        const bytes = session.send_and_read_finish(result);
-
-                        if (message.status_code !== Soup.Status.OK) {
-                            throw new Error(_("Network transport error: %s.").format(message.status_code));
-                        }
-                        if (!bytes) {
-                            throw new Error(_("No data received from server."));
-                        }
-
-                        const data = JSON.parse(decoder.decode(bytes.toArray()));
-
-                        if (!Array.isArray(data)) {
-                            throw new Error(_("Invalid data format received: expected an array."));
-                        }
-
-                        if (data.length === 0) {
-                            const row = new Adw.ActionRow({
-                                title: _("No results found."),
-                                activatable: false,
-                            });
-                            resultsList.append(row);
-                        } else {
-                            const limit = Math.min(data.length, 9);
-                            for (let i = 0; i < limit; i++) {
-                                const mosqueTitle = data[i].label || data[i].name;
-                                const mosqueLocale = data[i].localisation || data[i].slug;
-                                const row = new Adw.ActionRow({
-                                    title: mosqueTitle,
-                                    subtitle: mosqueLocale,
-                                    activatable: true,
-                                });
-                                row.connect("activated", () => {
-                                    gSettings.set_string("mawaqit-slug", data[i].slug);
-                                    updateMosqueTitle(mosqueTitle);
-                                    closeSearch();
-                                });
-                                resultsList.append(row);
-                            }
-                        }
-                    } catch (e) {
-                        if (e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
-
-                        const row = new Adw.ActionRow({
-                            title: `${_("Error:")} ${e.message || e}`,
-                            activatable: false,
-                        });
-                        resultsList.append(row);
-                    }
-                    resultsPopover.popup();
-                });
-                searchTimeoutId = null;
-                return GLib.SOURCE_REMOVE;
             });
         });
-        */
 
         return group;
     }
